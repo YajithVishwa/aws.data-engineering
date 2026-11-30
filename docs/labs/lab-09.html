@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 9 · Monitoring &amp; troubleshooting · RetailFlow</title>
+<meta name="description" content="Failure events routed to SNS, alarms on Lambda errors, queue age and the DLQ, a CloudWatch dashboard, saved Logs Insights queries, CloudTrail queried in Athena, and four break-and-fix drills.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html" aria-current="page">Labs</a>
+      <a href="../code/index.html">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>All labs and sections</summary>
+  <nav aria-label="Labs">
+    <h4>Labs</h4>
+    <ol class="lab-list"><li><a href="lab-00.html"><span class="n">0</span><span class="t">Guardrails</span><span class="dot done"></span></a></li><li><a href="lab-01.html"><span class="n">1</span><span class="t">S3 data lake</span><span class="dot done"></span></a></li><li><a href="lab-02.html"><span class="n">2</span><span class="t">Glue Catalog + Athena</span><span class="dot done"></span></a></li><li><a href="lab-03.html"><span class="n">3</span><span class="t">Batch ETL</span><span class="dot done"></span></a></li><li><a href="lab-04.html"><span class="n">4</span><span class="t">Databases &amp; ingestion</span><span class="dot wip"></span></a></li><li><a href="lab-05.html"><span class="n">5</span><span class="t">Streaming</span><span class="dot built"></span></a></li><li><a href="lab-06.html"><span class="n">6</span><span class="t">Warehouse &amp; lakehouse</span><span class="dot built"></span></a></li><li><a href="lab-07.html"><span class="n">7</span><span class="t">Orchestration</span><span class="dot built"></span></a></li><li><a href="lab-08.html"><span class="n">8</span><span class="t">Security &amp; governance</span><span class="dot built"></span></a></li><li><a href="lab-09.html" aria-current="page"><span class="n">9</span><span class="t">Monitoring &amp; troubleshooting</span><span class="dot built"></span></a></li><li><a href="lab-10.html"><span class="n">10</span><span class="t">IaC, CI/CD &amp; BI</span><span class="dot built"></span></a></li><li><a href="lab-11.html"><span class="n">11</span><span class="t">Capstone</span><span class="dot built"></span></a></li></ol>
+    <h4>On this page</h4>
+    <ul class="toc"><li><a href="#files">Files</a></li><li><a href="#scenario">Scenario</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#cost-rules">Cost rules</a></li><li><a href="#task-1--failure-routing-with-eventbridge">Task 1 — Failure routing with EventBridge</a></li><li><a href="#task-2--alarms-and-dashboard">Task 2 — Alarms and dashboard</a></li><li><a href="#task-3--logs-and-audit">Task 3 — Logs and audit</a></li><li><a href="#task-4--break-and-fix-drills">Task 4 — Break-and-fix drills</a></li><li><a href="#how-to-run">How to run</a></li><li><a href="#exam-notes">Exam notes</a></li><li><a href="#cleanup">Cleanup</a></li></ul>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span><a href="../index.html#labs">Labs</a><span>/</span>Lab 9</nav>
+  <header class="lab-head">
+    <div class="lab-top"><span class="lab-num big">9</span><span class="badge built">Built</span></div>
+    <h1>Lab 9 — Monitoring &amp; Troubleshooting: CloudWatch, EventBridge, Logs Insights, CloudTrail</h1>
+    <p class="lead">Failure events routed to SNS, alarms on Lambda errors, queue age and the DLQ, a CloudWatch dashboard, saved Logs Insights queries, CloudTrail queried in Athena, and four break-and-fix drills.</p>
+    <div class="chips"><span class="chip">CloudWatch</span><span class="chip">Logs Insights</span><span class="chip">CloudTrail</span><span class="chip">EventBridge</span></div>
+  </header>
+  <section class="files-card" id="files">
+    <div class="files-head"><h2>Files</h2><a href="../code/labs/phase-09-monitoring/README.md.html">Brief source</a></div>
+    <div class="file-group"><a class="folder" href="../code/index.html#infrastructure/cloudformation/">infrastructure/cloudformation/</a><ul><li><a href="../code/infrastructure/cloudformation/09-monitoring.yaml.html"><span class="ext">YAML</span>09-monitoring.yaml</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/drills/">scripts/drills/</a><ul><li><a href="../code/scripts/drills/break-and-fix.ps1.html"><span class="ext">PowerShell</span>break-and-fix.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/setup/">scripts/setup/</a><ul><li><a href="../code/scripts/setup/deploy-phase09.ps1.html"><span class="ext">PowerShell</span>deploy-phase09.ps1</a></li><li><a href="../code/scripts/setup/set-log-retention.ps1.html"><span class="ext">PowerShell</span>set-log-retention.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/teardown/">scripts/teardown/</a><ul><li><a href="../code/scripts/teardown/teardown-phase09.ps1.html"><span class="ext">PowerShell</span>teardown-phase09.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/monitoring/cloudtrail/">src/monitoring/cloudtrail/</a><ul><li><a href="../code/src/monitoring/cloudtrail/01_cloudtrail_table.sql.html"><span class="ext">SQL</span>01_cloudtrail_table.sql</a></li><li><a href="../code/src/monitoring/cloudtrail/02_incident_queries.sql.html"><span class="ext">SQL</span>02_incident_queries.sql</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/monitoring/logs_insights/">src/monitoring/logs_insights/</a><ul><li><a href="../code/src/monitoring/logs_insights/queries.yaml.html"><span class="ext">YAML</span>queries.yaml</a></li><li><a href="../code/src/monitoring/logs_insights/run_query.py.html"><span class="ext">Python</span>run_query.py</a></li></ul></div>
+  </section>
+  <article class="prose">
+<p><strong>Domain focus:</strong> Data Operations &amp; Support (22%) · Data Security &amp; Governance (18%)
+<strong>Time:</strong> 6–8 hours · <strong>Cost:</strong> free tier (10 alarms, 3 dashboards); Athena scans of CloudTrail cost cents
+<strong>Prerequisites:</strong> Labs 3, 5 and 7 deployed (the jobs, queues, Lambda and pipeline being monitored)</p>
+<h2 id="scenario">Scenario</h2>
+<p>The platform now runs on its own, which means nobody is watching it. RetailFlow wants to hear about problems <strong>before</strong>
+analysts do, and to answer &quot;what changed?&quot; in minutes:</p>
+<ul>
+<li>a Glue job fails, the quality score drops or the pipeline stops → an <strong>alert</strong> within minutes;</li>
+<li>the order queue backs up or messages reach the DLQ → an <strong>alarm</strong>;</li>
+<li>one <strong>dashboard</strong> shows the health of the whole flow;</li>
+<li>saved <strong>log queries</strong> and <strong>CloudTrail in Athena</strong> for the investigation.</li>
+</ul>
+<p>You then practise the on-call loop with four <strong>break-and-fix drills</strong>.</p>
+<h2 id="architecture">Architecture</h2>
+<pre class="hl"><code>aws.glue            Glue Job State Change FAILED|TIMEOUT|ERROR ─┐
+aws.glue-dataquality  score &lt; 0.8 ──────────────────────────────┼─ EventBridge rules ─► SNS retailflow-alerts ─► email
+aws.states          retailflow-pipeline FAILED|TIMED_OUT|ABORTED ┘
+CloudWatch alarms: batcher Errors ≥ 1 · order queue age &gt; 600 s · DLQ depth &gt; 0 · silver numFailedTasks ≥ 1 ─► SNS
+Dashboard retailflow-operations: alarms · queue · Lambda · Glue · pipeline · recent Lambda errors (Logs Insights widget)
+Logs Insights queries (queries.yaml) · CloudTrail ─► Athena retailflow_audit.cloudtrail_logs (partition projection)
+</code></pre>
+<h2 id="cost-rules">Cost rules</h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Cost</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alarms, dashboard</td>
+<td>free tier covers 10 alarms and 3 dashboards</td>
+<td>This lab creates 4 alarms and 1 dashboard.</td>
+</tr>
+<tr>
+<td>Log groups</td>
+<td>storage per GB</td>
+<td><a class="file-ref" href="../code/scripts/setup/set-log-retention.ps1.html"><code>set-log-retention.ps1</code></a> sets 7 days; the default is <strong>never expire</strong>.</td>
+</tr>
+<tr>
+<td>Logs Insights, Athena</td>
+<td>per GB scanned</td>
+<td>Always filter by time (and by <code>region</code>/<code>dt</code> partitions in Athena).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="task-1--failure-routing-with-eventbridge">Task 1 — Failure routing with EventBridge</h2>
+<p><strong><a class="file-ref" href="../code/infrastructure/cloudformation/09-monitoring.yaml.html"><code>infrastructure/cloudformation/09-monitoring.yaml</code></a></strong> → stack <strong><code>retailflow-09-monitoring</code></strong>.</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Rule for Glue job state changes (<code>FAILED</code>, <code>TIMEOUT</code>, <code>ERROR</code>) on any <code>retailflow-</code> job, with an <strong>input transformer</strong>
+that turns the event into a readable message.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Rule for Data Quality results using <strong>numeric matching</strong> (<code>score &lt; 0.8</code>).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Rule for failed, timed-out or aborted executions of the pipeline state machine.</li>
+</ul>
+<h2 id="task-2--alarms-and-dashboard">Task 2 — Alarms and dashboard</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Lambda <code>Errors</code> (sum ≥ 1 in 5 min), SQS <code>ApproximateAgeOfOldestMessage</code> (&gt; 600 s for 2 periods), DLQ
+<code>ApproximateNumberOfMessagesVisible</code> (&gt; 0, with an OK action), Glue <code>glue.driver.aggregate.numFailedTasks</code>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <code>TreatMissingData: notBreaching</code> so quiet periods don't page anyone.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Dashboard with an alarm widget, metric widgets and a Logs Insights widget.</li>
+</ul>
+<h2 id="task-3--logs-and-audit">Task 3 — Logs and audit</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/scripts/setup/set-log-retention.ps1.html"><code>scripts/setup/set-log-retention.ps1</code></a> sets retention on every RetailFlow log group.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/monitoring/logs_insights/queries.yaml.html"><code>src/monitoring/logs_insights/queries.yaml</code></a> + <a class="file-ref" href="../code/src/monitoring/logs_insights/run_query.py.html"><code>run_query.py</code></a>: batcher errors, cold starts and p95 duration, partial
+failures, grouped Glue exceptions, pipeline failures and per-state durations.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/monitoring/cloudtrail/01_cloudtrail_table.sql.html"><code>src/monitoring/cloudtrail/01_cloudtrail_table.sql</code></a>: CloudTrail table with <strong>partition projection</strong> on region and date.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/monitoring/cloudtrail/02_incident_queries.sql.html"><code>02_incident_queries.sql</code></a>: access denied, bucket policy and encryption changes, KMS key changes, Glue changes, Lake
+Formation grants, busiest callers.</li>
+</ul>
+<h2 id="task-4--break-and-fix-drills">Task 4 — Break-and-fix drills</h2>
+<p><a class="file-ref" href="../code/scripts/drills/break-and-fix.ps1.html"><code>scripts/drills/break-and-fix.ps1 -Drill N</code></a> breaks something on purpose; <code>-Restore</code> fixes it. For each drill, write down
+the alert you got, how long it took, and the query that found the cause.</p>
+<table>
+<thead>
+<tr>
+<th>Drill</th>
+<th>Break</th>
+<th>Expected alert</th>
+<th>Investigate with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>poison messages</td>
+<td>DLQ alarm</td>
+<td><code>aws sqs receive-message</code> on the DLQ</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Glue job reads a missing bucket</td>
+<td>Glue job failed rule</td>
+<td><code>run_query glue_job_errors</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>DQ evaluation on silver orders</td>
+<td>DQ low-score rule</td>
+<td>DQ results in the Glue console</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Lambda writes to a missing bucket</td>
+<td>Lambda errors, then queue backlog</td>
+<td><code>run_query batcher_errors</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-to-run">How to run</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase09</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">-m</span> <span class="n">src</span><span class="p">.</span><span class="n">monitoring</span><span class="p">.</span><span class="n">logs_insights</span><span class="p">.</span><span class="n">run_query</span> <span class="p">-</span><span class="n">-hours</span> <span class="n">24</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">-m</span> <span class="n">src</span><span class="p">.</span><span class="n">analytics</span><span class="p">.</span><span class="n">athena</span><span class="p">.</span><span class="n">run_sql</span> <span class="n">src</span><span class="p">\</span><span class="n">monitoring</span><span class="p">\</span><span class="n">cloudtrail</span><span class="p">\</span><span class="n">02_incident_queries</span><span class="p">.</span><span class="n">sql</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">drills</span><span class="p">\</span><span class="k">break</span><span class="o">-and</span><span class="n">-fix</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Drill</span> <span class="n">4</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">drills</span><span class="p">\</span><span class="k">break</span><span class="o">-and</span><span class="n">-fix</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Drill</span> <span class="n">4</span> <span class="n">-Restore</span>
+</code></pre>
+<h2 id="exam-notes">Exam notes</h2>
+<ol>
+<li>CloudWatch metrics vs logs vs events; metric math; anomaly detection alarms; composite alarms.</li>
+<li>Glue observability: job metrics, continuous logging, Spark UI, job run insights.</li>
+<li>Logs Insights syntax (<code>fields</code>, <code>filter</code>, <code>stats … by bin()</code>, <code>parse</code>) and subscription filters to Kinesis or Lambda.</li>
+<li>CloudTrail management vs data events, CloudTrail Lake vs Athena over S3, partition projection.</li>
+<li>Troubleshooting patterns: throttling, skew, small files, out-of-memory executors, permissions, VPC endpoint gaps.</li>
+</ol>
+<h2 id="cleanup">Cleanup</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">teardown</span><span class="p">\</span><span class="n">teardown-phase09</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+
+  </article>
+  <nav class="pager" aria-label="Previous and next lab"><a class="prev" href="lab-08.html"><small>Previous</small>Lab 8 · Security &amp; governance</a><a class="next" href="lab-10.html"><small>Next</small>Lab 10 · IaC, CI/CD &amp; BI</a></nav>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

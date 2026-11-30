@@ -1,0 +1,243 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template to create 5 S3 buckets
+
+Resources:
+  retailflowRaw:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub retailflow-${AWS::AccountId}-raw
+      NotificationConfiguration:
+        EventBridgeConfiguration:
+          EventBridgeEnabled: true
+      LoggingConfiguration:
+        DestinationBucketName: !Sub 'retailflow-${AWS::AccountId}-logs'
+        LogFilePrefix: s3-access/raw/
+      VersioningConfiguration:
+        Status: Enabled
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: TierCurrentAndExpireNoncurrent
+            Status: Enabled
+            Transitions:
+              - StorageClass: STANDARD_IA
+                TransitionInDays: 30
+              - StorageClass: GLACIER
+                TransitionInDays: 90
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+          - Id: AbortIncompleteMultipartUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+      Tags:
+        - Key: project
+          Value: retailflow
+        - Key: layer
+          Value: bronze
+
+  retailflowRawPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref retailflowRaw
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt retailflowRaw.Arn
+              - !Sub '${retailflowRaw.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': false
+
+  retailflowCurated:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub retailflow-${AWS::AccountId}-curated
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: project
+          Value: retailflow
+        - Key: layer
+          Value: silver
+
+  retailflowCuratedPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref retailflowCurated
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt retailflowCurated.Arn
+              - !Sub '${retailflowCurated.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': false
+
+  retailflowAnalytics:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub retailflow-${AWS::AccountId}-analytics
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: project
+          Value: retailflow
+        - Key: layer
+          Value: gold
+  
+  retailflowAnalyticsPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref retailflowAnalytics
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt retailflowAnalytics.Arn
+              - !Sub '${retailflowAnalytics.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': false
+
+  retailflowAthenaResults:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub retailflow-${AWS::AccountId}-athena-results
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireAthenaResultsAfter7Days
+            Status: Enabled
+            ExpirationInDays: 7
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: project
+          Value: retailflow
+        - Key: layer
+          Value: ops
+  
+  retailflowAthenaResultsPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref retailflowAthenaResults
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt retailflowAthenaResults.Arn
+              - !Sub '${retailflowAthenaResults.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': false
+
+  retailflowScripts:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub retailflow-${AWS::AccountId}-scripts
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: project
+          Value: retailflow
+        - Key: layer
+          Value: ops
+  
+  retailflowScriptsPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref retailflowScripts
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt retailflowScripts.Arn
+              - !Sub '${retailflowScripts.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': false
+
+Outputs:
+  retailflowRaw:
+    Value: !Ref retailflowRaw
+  retailflowCurated:
+    Value: !Ref retailflowCurated
+  retailflowAnalytics:
+    Value: !Ref retailflowAnalytics
+  retailflowAthenaResults:
+    Value: !Ref retailflowAthenaResults
+  retailflowScripts:
+    Value: !Ref retailflowScripts

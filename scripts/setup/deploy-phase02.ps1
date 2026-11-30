@@ -1,0 +1,1 @@
+aws cloudformation deploy --template-file infrastructure/cloudformation/02-catalog-athena.yaml --stack-name retailflow-02-catalog-athena --capabilities CAPABILITY_NAMED_IAM --parameter-overrides RawBucketName=retailflow-325054522164-raw AthenaResultsBucketName=retailflow-325054522164-athena-results

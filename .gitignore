@@ -1,0 +1,16 @@
+config/project.env
+*.pem
+.aws/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+data/sample/**/*.csv
+data/sample/**/*.json
+data/sample/**/*.parquet
+!data/sample/**/.gitkeep
+*.zip
+cdk.out/
+local/.env
+local/output/
+build/

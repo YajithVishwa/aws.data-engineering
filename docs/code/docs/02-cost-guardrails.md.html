@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02-cost-guardrails.md · RetailFlow code</title>
+<meta name="description" content="Source of docs/02-cost-guardrails.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../index.html#architecture">Architecture</a>
+      <a href="../../labs/lab-00.html">Labs</a>
+      <a href="../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="docs/02-cost-guardrails.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../index.html">code</a><span>/</span><a href="../index.html#docs/">docs</a><span>/</span><b>02-cost-guardrails.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">72 lines</span>
+      <span class="used"><a class="chip" href="../../labs/lab-00.html">Lab 0</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/docs/02-cost-guardrails.md">View on GitHub</a>
+    </div>
+    <article class="prose"><h1>Cost Guardrails</h1>
+<p>Many DEA-C01 services are <strong>not</strong> in the Free Tier. This project keeps cost low by using tiny
+data, short-lived resources, and teardown scripts. Expect <strong>≈ $5–20 total</strong> if you follow the
+rules below. (Accounts created after July 2025 get Free Tier <em>credits</em> instead of / in addition
+to the classic 12-month offers — check <strong>Billing → Free Tier</strong> in your console to see which you have.)</p>
+<h2 id="free-vs-paid-plan-this-account">Free vs Paid plan (this account)</h2>
+<p>This account is on the <strong>AWS Free plan</strong>: $190.24 credits, expires 2027-04-13. The Free plan
+<strong>blocks</strong> these exam services via an organization SCP: Redshift, Kinesis Data Streams, Firehose,
+Managed Flink, MSK, DMS, EMR / EMR Serverless, MWAA, QuickSight, Macie, Transfer Family, Data Exchange.</p>
+<p><strong>Decision (2026-11-21): stay on the Free plan.</strong> No card charges are possible; blocked services
+are practiced locally in Docker (<code>local/</code>) or as theory drills. Credits pay for Glue, Athena, RDS,
+S3 etc. — expect well under $30 of credits for the whole project.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What happens</th>
+<th>Phases affected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Upgrade to Paid plan</strong> (Billing → Upgrade, add a card)</td>
+<td>All services unlocked; remaining credits still apply until they expire; usage beyond credits billed to card. Budgets in Phase 0 warn before that happens.</td>
+<td>None — plan runs as written</td>
+</tr>
+<tr>
+<td><strong>Stay on Free plan</strong></td>
+<td>Zero risk of card charges, but blocked services become local substitutes or theory</td>
+<td>3 (EMR → local Spark), 4 (DMS → theory / Glue JDBC), 5 (Kinesis/Firehose → SQS + Lambda + EventBridge Pipes, theory), 6 (Redshift → theory + local Postgres star schema), 7 (MWAA → local Airflow, already planned), 8 (Macie → Glue sensitive data detection), 10 (QuickSight → theory)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rules">Rules</h2>
+<ol>
+<li><strong>Budgets first:</strong> ✅ deployed — $10/month and $1.50/day usage budgets (credits excluded) + Cost Anomaly Detection.</li>
+<li><strong>One region only:</strong> <code>ap-southeast-2</code> (Sydney).</li>
+<li><strong>Never create a NAT Gateway</strong> (~$32/month idle). Use public subnets / VPC gateway endpoints.</li>
+<li><strong>Tear down the same day:</strong> Redshift, DMS, Kinesis streams, Flink, EMR apps, Secrets, extra KMS keys.</li>
+<li><strong>Athena workgroup scan limit</strong> (e.g. 1 GB per query).</li>
+<li><strong>Glue jobs:</strong> set <code>NumberOfWorkers=2</code>, <code>Timeout=10</code> minutes, <code>MaxRetries=0</code> during development.</li>
+<li>Check <strong>Billing → Bills</strong> at the end of every week.</li>
+</ol>
+<h2 id="service-cost-cheat-sheet">Service cost cheat sheet</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Free?</th>
+<th>Watch out for</th>
+<th>Plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S3</td>
+<td>5 GB (classic free tier)</td>
+<td>Many requests, versioned copies</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>Glue Data Catalog</td>
+<td>1M objects free</td>
+<td>—</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>Glue crawlers / ETL</td>
+<td>No</td>
+<td>$0.44/DPU-hr, 1-min min (Glue 2.0+)</td>
+<td>Hands-on, small</td>
+</tr>
+<tr>
+<td>Glue DataBrew</td>
+<td>Limited free sessions for new users</td>
+<td>Interactive session cost</td>
+<td>1 short session</td>
+</tr>
+<tr>
+<td>Athena</td>
+<td>No</td>
+<td>$5/TB scanned (10 MB min/query)</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>Lambda</td>
+<td>1M requests/mo free</td>
+<td>—</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>Step Functions</td>
+<td>4,000 transitions/mo free</td>
+<td>—</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>EventBridge / SNS / SQS</td>
+<td>Mostly free at this scale</td>
+<td>—</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>DynamoDB</td>
+<td>25 GB + capacity free</td>
+<td>PITR, exports</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>RDS</td>
+<td>750 hrs db.t4g/t3.micro (classic free tier)</td>
+<td>Multi-AZ, storage &gt; 20 GB, snapshots</td>
+<td>Hands-on, stop when idle</td>
+</tr>
+<tr>
+<td>DMS</td>
+<td>Limited free hours on micro instance for some accounts</td>
+<td>Replication instance hours</td>
+<td>≤ 2 hrs, delete</td>
+</tr>
+<tr>
+<td>Kinesis Data Streams</td>
+<td>No</td>
+<td>Shard-hours, on-demand has a per-stream hourly fee</td>
+<td>≤ 2 hrs, delete</td>
+</tr>
+<tr>
+<td>Firehose</td>
+<td>No</td>
+<td>Per GB ingested + format conversion</td>
+<td>Hands-on, tiny</td>
+</tr>
+<tr>
+<td>Managed Flink</td>
+<td>No</td>
+<td>~$0.11/KPU-hr, min 1–2 KPU</td>
+<td>Optional ≤ 1 hr</td>
+</tr>
+<tr>
+<td>MSK</td>
+<td>No</td>
+<td>Brokers by the hour</td>
+<td>Theory</td>
+</tr>
+<tr>
+<td>EMR Serverless</td>
+<td>No</td>
+<td>vCPU/GB-hr while running</td>
+<td>One run</td>
+</tr>
+<tr>
+<td>Redshift Serverless</td>
+<td>Trial credit for new users (if offered)</td>
+<td>RPU-hours; set usage limit</td>
+<td>Hands-on, delete after</td>
+</tr>
+<tr>
+<td>MWAA</td>
+<td>No</td>
+<td>~$0.49/hr smallest env</td>
+<td>Theory + local Airflow</td>
+</tr>
+<tr>
+<td>Lake Formation</td>
+<td>Free</td>
+<td>(underlying services)</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>KMS</td>
+<td>20k requests free</td>
+<td>$1/month per CMK</td>
+<td>1 key, schedule deletion</td>
+</tr>
+<tr>
+<td>Secrets Manager</td>
+<td>30-day trial</td>
+<td>$0.40/secret/mo</td>
+<td>Hands-on, delete</td>
+</tr>
+<tr>
+<td>Macie</td>
+<td>30-day trial</td>
+<td>Bytes inspected after trial</td>
+<td>Hands-on, disable</td>
+</tr>
+<tr>
+<td>QuickSight</td>
+<td>30-day trial</td>
+<td>Author subscription after trial</td>
+<td>Hands-on, unsubscribe</td>
+</tr>
+<tr>
+<td>CloudWatch</td>
+<td>10 alarms, 3 dashboards, 5 GB logs</td>
+<td>Log retention → set 7 days</td>
+<td>Hands-on</td>
+</tr>
+<tr>
+<td>CloudTrail</td>
+<td>1 management trail free</td>
+<td>Data events cost</td>
+<td>Hands-on, short</td>
+</tr>
+</tbody>
+</table>
+<h2 id="teardown-checklist-end-of-every-session">Teardown checklist (end of every session)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Redshift Serverless workgroup + namespace deleted</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> DMS tasks + replication instance + endpoints deleted</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Kinesis streams / Firehose streams deleted</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Flink apps / EMR Serverless apps stopped/deleted</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> RDS instance stopped (auto-restarts after 7 days!) or deleted</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> No NAT gateways, no Elastic IPs unattached</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Secrets Manager secrets deleted (force, no recovery window, when done)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> CloudWatch log groups retention = 7 days</li>
+</ul>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span>
+<span class="normal"><a href="#L-63">63</a></span>
+<span class="normal"><a href="#L-64">64</a></span>
+<span class="normal"><a href="#L-65">65</a></span>
+<span class="normal"><a href="#L-66">66</a></span>
+<span class="normal"><a href="#L-67">67</a></span>
+<span class="normal"><a href="#L-68">68</a></span>
+<span class="normal"><a href="#L-69">69</a></span>
+<span class="normal"><a href="#L-70">70</a></span>
+<span class="normal"><a href="#L-71">71</a></span>
+<span class="normal"><a href="#L-72">72</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Cost Guardrails</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a>Many DEA-C01 services are <span class="gs">**not**</span> in the Free Tier. This project keeps cost low by using tiny
+<a id="L-4" name="L-4"></a>data, short-lived resources, and teardown scripts. Expect <span class="gs">**≈ $5–20 total**</span> if you follow the
+<a id="L-5" name="L-5"></a>rules below. (Accounts created after July 2025 get Free Tier <span class="ge">*credits*</span> instead of / in addition
+<a id="L-6" name="L-6"></a>to the classic 12-month offers — check <span class="gs">**Billing → Free Tier**</span> in your console to see which you have.)
+<a id="L-7" name="L-7"></a>
+<a id="L-8" name="L-8"></a><span class="gu">## Free vs Paid plan (this account)</span>
+<a id="L-9" name="L-9"></a>
+<a id="L-10" name="L-10"></a>This account is on the <span class="gs">**AWS Free plan**</span>: $190.24 credits, expires 2027-04-13. The Free plan
+<a id="L-11" name="L-11"></a><span class="gs">**blocks**</span> these exam services via an organization SCP: Redshift, Kinesis Data Streams, Firehose,
+<a id="L-12" name="L-12"></a>Managed Flink, MSK, DMS, EMR / EMR Serverless, MWAA, QuickSight, Macie, Transfer Family, Data Exchange.
+<a id="L-13" name="L-13"></a>
+<a id="L-14" name="L-14"></a><span class="gs">**Decision (2026-11-21): stay on the Free plan.**</span> No card charges are possible; blocked services
+<a id="L-15" name="L-15"></a>are practiced locally in Docker (<span class="sb">`local/`</span>) or as theory drills. Credits pay for Glue, Athena, RDS,
+<a id="L-16" name="L-16"></a>S3 etc. — expect well under $30 of credits for the whole project.
+<a id="L-17" name="L-17"></a>
+<a id="L-18" name="L-18"></a>| Option | What happens | Phases affected |
+<a id="L-19" name="L-19"></a>|---|---|---|
+<a id="L-20" name="L-20"></a>| <span class="gs">**Upgrade to Paid plan**</span> (Billing → Upgrade, add a card) | All services unlocked; remaining credits still apply until they expire; usage beyond credits billed to card. Budgets in Phase 0 warn before that happens. | None — plan runs as written |
+<a id="L-21" name="L-21"></a>| <span class="gs">**Stay on Free plan**</span> | Zero risk of card charges, but blocked services become local substitutes or theory | 3 (EMR → local Spark), 4 (DMS → theory / Glue JDBC), 5 (Kinesis/Firehose → SQS + Lambda + EventBridge Pipes, theory), 6 (Redshift → theory + local Postgres star schema), 7 (MWAA → local Airflow, already planned), 8 (Macie → Glue sensitive data detection), 10 (QuickSight → theory) |
+<a id="L-22" name="L-22"></a>
+<a id="L-23" name="L-23"></a><span class="gu">## Rules</span>
+<a id="L-24" name="L-24"></a>
+<a id="L-25" name="L-25"></a><span class="k">1.</span> <span class="gs">**Budgets first:**</span> ✅ deployed — $10/month and $1.50/day usage budgets (credits excluded) + Cost Anomaly Detection.
+<a id="L-26" name="L-26"></a><span class="k">2.</span> <span class="gs">**One region only:**</span> <span class="sb">`ap-southeast-2`</span> (Sydney).
+<a id="L-27" name="L-27"></a><span class="k">3.</span> <span class="gs">**Never create a NAT Gateway**</span> (~$32/month idle). Use public subnets / VPC gateway endpoints.
+<a id="L-28" name="L-28"></a><span class="k">4.</span> <span class="gs">**Tear down the same day:**</span> Redshift, DMS, Kinesis streams, Flink, EMR apps, Secrets, extra KMS keys.
+<a id="L-29" name="L-29"></a><span class="k">5.</span> <span class="gs">**Athena workgroup scan limit**</span> (e.g. 1 GB per query).
+<a id="L-30" name="L-30"></a><span class="k">6.</span> <span class="gs">**Glue jobs:**</span> set <span class="sb">`NumberOfWorkers=2`</span>, <span class="sb">`Timeout=10`</span> minutes, <span class="sb">`MaxRetries=0`</span> during development.
+<a id="L-31" name="L-31"></a><span class="k">7.</span> Check <span class="gs">**Billing → Bills**</span> at the end of every week.
+<a id="L-32" name="L-32"></a>
+<a id="L-33" name="L-33"></a><span class="gu">## Service cost cheat sheet</span>
+<a id="L-34" name="L-34"></a>
+<a id="L-35" name="L-35"></a>| Service | Free? | Watch out for | Plan |
+<a id="L-36" name="L-36"></a>|---|---|---|---|
+<a id="L-37" name="L-37"></a>| S3 | 5 GB (classic free tier) | Many requests, versioned copies | Hands-on |
+<a id="L-38" name="L-38"></a>| Glue Data Catalog | 1M objects free | — | Hands-on |
+<a id="L-39" name="L-39"></a>| Glue crawlers / ETL | No | $0.44/DPU-hr, 1-min min (Glue 2.0+) | Hands-on, small |
+<a id="L-40" name="L-40"></a>| Glue DataBrew | Limited free sessions for new users | Interactive session cost | 1 short session |
+<a id="L-41" name="L-41"></a>| Athena | No | $5/TB scanned (10 MB min/query) | Hands-on |
+<a id="L-42" name="L-42"></a>| Lambda | 1M requests/mo free | — | Hands-on |
+<a id="L-43" name="L-43"></a>| Step Functions | 4,000 transitions/mo free | — | Hands-on |
+<a id="L-44" name="L-44"></a>| EventBridge / SNS / SQS | Mostly free at this scale | — | Hands-on |
+<a id="L-45" name="L-45"></a>| DynamoDB | 25 GB + capacity free | PITR, exports | Hands-on |
+<a id="L-46" name="L-46"></a>| RDS | 750 hrs db.t4g/t3.micro (classic free tier) | Multi-AZ, storage &gt; 20 GB, snapshots | Hands-on, stop when idle |
+<a id="L-47" name="L-47"></a>| DMS | Limited free hours on micro instance for some accounts | Replication instance hours | ≤ 2 hrs, delete |
+<a id="L-48" name="L-48"></a>| Kinesis Data Streams | No | Shard-hours, on-demand has a per-stream hourly fee | ≤ 2 hrs, delete |
+<a id="L-49" name="L-49"></a>| Firehose | No | Per GB ingested + format conversion | Hands-on, tiny |
+<a id="L-50" name="L-50"></a>| Managed Flink | No | ~$0.11/KPU-hr, min 1–2 KPU | Optional ≤ 1 hr |
+<a id="L-51" name="L-51"></a>| MSK | No | Brokers by the hour | Theory |
+<a id="L-52" name="L-52"></a>| EMR Serverless | No | vCPU/GB-hr while running | One run |
+<a id="L-53" name="L-53"></a>| Redshift Serverless | Trial credit for new users (if offered) | RPU-hours; set usage limit | Hands-on, delete after |
+<a id="L-54" name="L-54"></a>| MWAA | No | ~$0.49/hr smallest env | Theory + local Airflow |
+<a id="L-55" name="L-55"></a>| Lake Formation | Free | (underlying services) | Hands-on |
+<a id="L-56" name="L-56"></a>| KMS | 20k requests free | $1/month per CMK | 1 key, schedule deletion |
+<a id="L-57" name="L-57"></a>| Secrets Manager | 30-day trial | $0.40/secret/mo | Hands-on, delete |
+<a id="L-58" name="L-58"></a>| Macie | 30-day trial | Bytes inspected after trial | Hands-on, disable |
+<a id="L-59" name="L-59"></a>| QuickSight | 30-day trial | Author subscription after trial | Hands-on, unsubscribe |
+<a id="L-60" name="L-60"></a>| CloudWatch | 10 alarms, 3 dashboards, 5 GB logs | Log retention → set 7 days | Hands-on |
+<a id="L-61" name="L-61"></a>| CloudTrail | 1 management trail free | Data events cost | Hands-on, short |
+<a id="L-62" name="L-62"></a>
+<a id="L-63" name="L-63"></a><span class="gu">## Teardown checklist (end of every session)</span>
+<a id="L-64" name="L-64"></a>
+<a id="L-65" name="L-65"></a><span class="k">- [ ]</span> Redshift Serverless workgroup + namespace deleted
+<a id="L-66" name="L-66"></a><span class="k">- [ ]</span> DMS tasks + replication instance + endpoints deleted
+<a id="L-67" name="L-67"></a><span class="k">- [ ]</span> Kinesis streams / Firehose streams deleted
+<a id="L-68" name="L-68"></a><span class="k">- [ ]</span> Flink apps / EMR Serverless apps stopped/deleted
+<a id="L-69" name="L-69"></a><span class="k">- [ ]</span> RDS instance stopped (auto-restarts after 7 days!) or deleted
+<a id="L-70" name="L-70"></a><span class="k">- [ ]</span> No NAT gateways, no Elastic IPs unattached
+<a id="L-71" name="L-71"></a><span class="k">- [ ]</span> Secrets Manager secrets deleted (force, no recovery window, when done)
+<a id="L-72" name="L-72"></a><span class="k">- [ ]</span> CloudWatch log groups retention = 7 days
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../assets/tree.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

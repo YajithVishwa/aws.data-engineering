@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deploy-phase05.ps1 · RetailFlow code</title>
+<meta name="description" content="Source of scripts/setup/deploy-phase05.ps1 in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="scripts/setup/deploy-phase05.ps1"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#scripts/">scripts</a><span>/</span><a href="../../index.html#scripts/setup/">setup</a><span>/</span><b>deploy-phase05.ps1</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">PowerShell</span>
+      <span class="muted">26 lines</span>
+      <span class="used"><a class="chip" href="../../../labs/lab-05.html">Lab 5</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/scripts/setup/deploy-phase05.ps1">View on GitHub</a>
+    </div>
+    <div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="c"># Re-runnable: zips + uploads the SQS batcher Lambda, then deploys retailflow-05-streaming.</span>
+<a id="L-2" name="L-2"></a><span class="c"># Usage:  .\scripts\setup\deploy-phase05.ps1</span>
+<a id="L-3" name="L-3"></a><span class="p">.</span> <span class="s2">"$PSScriptRoot\..\utils\Load-ProjectEnv.ps1"</span>
+<a id="L-4" name="L-4"></a><span class="p">.</span> <span class="s2">"$PSScriptRoot\..\utils\Publish-LambdaZip.ps1"</span>
+<a id="L-5" name="L-5"></a>
+<a id="L-6" name="L-6"></a><span class="nv">$stackName</span> <span class="p">=</span> <span class="s2">"$env:PROJECT-05-streaming"</span>
+<a id="L-7" name="L-7"></a>
+<a id="L-8" name="L-8"></a><span class="nv">$batcherKey</span> <span class="p">=</span> <span class="nb">Publish-LambdaZip</span> <span class="n">-SourceDir</span> <span class="p">(</span><span class="nb">Join-Path</span> <span class="nv">$ProjectRoot</span> <span class="s1">'src\streaming\lambdas\sqs_batcher'</span><span class="p">)</span> <span class="n">-Name</span> <span class="s1">'sqs_batcher'</span>
+<a id="L-9" name="L-9"></a><span class="nv">$cartsStreamArn</span> <span class="p">=</span> <span class="nb">Get-StackOutput</span> <span class="n">-StackName</span> <span class="s2">"$env:PROJECT-04-dynamodb"</span> <span class="n">-OutputKey</span> <span class="s1">'StreamArn'</span>
+<a id="L-10" name="L-10"></a>
+<a id="L-11" name="L-11"></a><span class="n">aws</span> <span class="n">cloudformation</span> <span class="n">deploy</span> <span class="p">`</span>
+<a id="L-12" name="L-12"></a>    <span class="p">-</span><span class="n">-template</span><span class="o">-file</span> <span class="p">(</span><span class="nb">Join-Path</span> <span class="nv">$CfnDir</span> <span class="s1">'05-streaming.yaml'</span><span class="p">)</span> <span class="p">`</span>
+<a id="L-13" name="L-13"></a>    <span class="p">-</span><span class="n">-stack-name</span> <span class="nv">$stackName</span> <span class="p">`</span>
+<a id="L-14" name="L-14"></a>    <span class="p">-</span><span class="n">-capabilities</span> <span class="n">CAPABILITY_NAMED_IAM</span> <span class="p">`</span>
+<a id="L-15" name="L-15"></a>    <span class="p">-</span><span class="n">-parameter-overrides</span> <span class="p">`</span>
+<a id="L-16" name="L-16"></a>        <span class="s2">"Project=$env:PROJECT"</span> <span class="p">`</span>
+<a id="L-17" name="L-17"></a>        <span class="s2">"RawBucketName=$env:RAW_BUCKET"</span> <span class="p">`</span>
+<a id="L-18" name="L-18"></a>        <span class="s2">"ScriptsBucketName=$env:SCRIPTS_BUCKET"</span> <span class="p">`</span>
+<a id="L-19" name="L-19"></a>        <span class="s2">"BatcherCodeKey=$batcherKey"</span> <span class="p">`</span>
+<a id="L-20" name="L-20"></a>        <span class="s2">"CartsStreamArn=$cartsStreamArn"</span> <span class="p">`</span>
+<a id="L-21" name="L-21"></a>    <span class="p">-</span><span class="n">-no-fail-on-empty-changeset</span>
+<a id="L-22" name="L-22"></a><span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s2">"Stack deploy failed: $stackName"</span> <span class="p">}</span>
+<a id="L-23" name="L-23"></a>
+<a id="L-24" name="L-24"></a><span class="n">aws</span> <span class="n">cloudformation</span> <span class="n">describe-stacks</span> <span class="p">-</span><span class="n">-stack-name</span> <span class="nv">$stackName</span> <span class="p">`</span>
+<a id="L-25" name="L-25"></a>    <span class="p">-</span><span class="n">-query</span> <span class="s2">"Stacks[0].Outputs[].[OutputKey,OutputValue]"</span> <span class="p">-</span><span class="n">-output</span> <span class="n">table</span>
+<a id="L-26" name="L-26"></a><span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s2">"describe-stacks failed"</span> <span class="p">}</span>
+</code></pre></div></td></tr></table></div>
+</div>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>

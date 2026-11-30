@@ -1,0 +1,1 @@
+aws cloudformation create-stack --stack-name retailflow-04-dynamodb --template-body file://infrastructure/cloudformation/04-dynamodb.yaml

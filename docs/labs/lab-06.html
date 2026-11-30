@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 6 · Warehouse &amp; lakehouse · RetailFlow</title>
+<meta name="description" content="A star schema in Athena Iceberg with SCD Type 2 customers loaded by MERGE, the same model in Postgres with stored procedures, and Redshift DDL showing distribution and sort keys.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html" aria-current="page">Labs</a>
+      <a href="../code/index.html">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>All labs and sections</summary>
+  <nav aria-label="Labs">
+    <h4>Labs</h4>
+    <ol class="lab-list"><li><a href="lab-00.html"><span class="n">0</span><span class="t">Guardrails</span><span class="dot done"></span></a></li><li><a href="lab-01.html"><span class="n">1</span><span class="t">S3 data lake</span><span class="dot done"></span></a></li><li><a href="lab-02.html"><span class="n">2</span><span class="t">Glue Catalog + Athena</span><span class="dot done"></span></a></li><li><a href="lab-03.html"><span class="n">3</span><span class="t">Batch ETL</span><span class="dot done"></span></a></li><li><a href="lab-04.html"><span class="n">4</span><span class="t">Databases &amp; ingestion</span><span class="dot wip"></span></a></li><li><a href="lab-05.html"><span class="n">5</span><span class="t">Streaming</span><span class="dot built"></span></a></li><li><a href="lab-06.html" aria-current="page"><span class="n">6</span><span class="t">Warehouse &amp; lakehouse</span><span class="dot built"></span></a></li><li><a href="lab-07.html"><span class="n">7</span><span class="t">Orchestration</span><span class="dot built"></span></a></li><li><a href="lab-08.html"><span class="n">8</span><span class="t">Security &amp; governance</span><span class="dot built"></span></a></li><li><a href="lab-09.html"><span class="n">9</span><span class="t">Monitoring &amp; troubleshooting</span><span class="dot built"></span></a></li><li><a href="lab-10.html"><span class="n">10</span><span class="t">IaC, CI/CD &amp; BI</span><span class="dot built"></span></a></li><li><a href="lab-11.html"><span class="n">11</span><span class="t">Capstone</span><span class="dot built"></span></a></li></ol>
+    <h4>On this page</h4>
+    <ul class="toc"><li><a href="#files">Files</a></li><li><a href="#scenario">Scenario</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#cost-rules">Cost rules</a></li><li><a href="#task-1--iceberg-star-schema-in-athena">Task 1 — Iceberg star schema in Athena</a></li><li><a href="#task-2--scd-type-2-customers">Task 2 — SCD Type 2 customers</a></li><li><a href="#task-3--fact-table-with-point-in-time-joins">Task 3 — Fact table with point-in-time joins</a></li><li><a href="#task-4--the-same-model-in-a-warehouse-engine-postgres">Task 4 — The same model in a warehouse engine (Postgres)</a></li><li><a href="#task-5--redshift-design-theory-written-as-ddl">Task 5 — Redshift design (theory, written as DDL)</a></li><li><a href="#how-to-run">How to run</a></li><li><a href="#exam-notes">Exam notes</a></li><li><a href="#cleanup">Cleanup</a></li></ul>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span><a href="../index.html#labs">Labs</a><span>/</span>Lab 6</nav>
+  <header class="lab-head">
+    <div class="lab-top"><span class="lab-num big">6</span><span class="badge built">Built</span></div>
+    <h1>Lab 6 — Warehouse &amp; Lakehouse: Iceberg star schema, SCD Type 2, Postgres, Redshift design</h1>
+    <p class="lead">A star schema in Athena Iceberg with SCD Type 2 customers loaded by MERGE, the same model in Postgres with stored procedures, and Redshift DDL showing distribution and sort keys.</p>
+    <div class="chips"><span class="chip">Athena Iceberg</span><span class="chip">SCD Type 2</span><span class="chip local">Redshift → Postgres</span></div>
+  </header>
+  <section class="files-card" id="files">
+    <div class="files-head"><h2>Files</h2><a href="../code/labs/phase-06-warehouse-lakehouse/README.md.html">Brief source</a></div>
+    <div class="file-group"><a class="folder" href="../code/index.html#src/analytics/athena/star/">src/analytics/athena/star/</a><ul><li><a href="../code/src/analytics/athena/star/01_create_star.sql.html"><span class="ext">SQL</span>01_create_star.sql</a></li><li><a href="../code/src/analytics/athena/star/02_load_dims.sql.html"><span class="ext">SQL</span>02_load_dims.sql</a></li><li><a href="../code/src/analytics/athena/star/03_scd2_customers.sql.html"><span class="ext">SQL</span>03_scd2_customers.sql</a></li><li><a href="../code/src/analytics/athena/star/04_simulate_customer_changes.sql.html"><span class="ext">SQL</span>04_simulate_customer_changes.sql</a></li><li><a href="../code/src/analytics/athena/star/05_load_fact.sql.html"><span class="ext">SQL</span>05_load_fact.sql</a></li><li><a href="../code/src/analytics/athena/star/06_star_queries.sql.html"><span class="ext">SQL</span>06_star_queries.sql</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/warehouse/postgres/">src/warehouse/postgres/</a><ul><li><a href="../code/src/warehouse/postgres/load_local.py.html"><span class="ext">Python</span>load_local.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/warehouse/postgres/sql/">src/warehouse/postgres/sql/</a><ul><li><a href="../code/src/warehouse/postgres/sql/01_schema.sql.html"><span class="ext">SQL</span>01_schema.sql</a></li><li><a href="../code/src/warehouse/postgres/sql/02_procedures.sql.html"><span class="ext">SQL</span>02_procedures.sql</a></li><li><a href="../code/src/warehouse/postgres/sql/03_views.sql.html"><span class="ext">SQL</span>03_views.sql</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/warehouse/redshift/">src/warehouse/redshift/</a><ul><li><a href="../code/src/warehouse/redshift/star_schema.sql.html"><span class="ext">SQL</span>star_schema.sql</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/setup/">scripts/setup/</a><ul><li><a href="../code/scripts/setup/deploy-phase06.ps1.html"><span class="ext">PowerShell</span>deploy-phase06.ps1</a></li><li><a href="../code/scripts/setup/run-warehouse-local.ps1.html"><span class="ext">PowerShell</span>run-warehouse-local.ps1</a></li></ul></div>
+  </section>
+  <article class="prose">
+<p><strong>Domain focus:</strong> Data Store Management (26%) · Data Ingestion &amp; Transformation (34%)
+<strong>Time:</strong> 10–12 hours · <strong>Cost:</strong> under $1 of credits (Athena scans a few MB per query)
+<strong>Prerequisites:</strong> Lab 3 done (silver tables in <code>retailflow_curated</code>), Docker Desktop for the local warehouse</p>
+<h2 id="scenario">Scenario</h2>
+<p>Finance wants revenue by month, category and <strong>the customer's loyalty tier at the time of the order</strong>, not today's tier.
+That needs a dimensional model with history:</p>
+<ul>
+<li>a <strong>star schema</strong>: one fact table at order-line grain, with date, product and customer dimensions;</li>
+<li><strong>SCD Type 2</strong> on customers, so a change of city or tier closes the old row and opens a new one;</li>
+<li>the same model in a <strong>warehouse engine</strong>, to practise Redshift-style SQL.</li>
+</ul>
+<p>Redshift is blocked on the Free plan. The star schema is built twice: as <strong>Iceberg tables in Athena</strong> (on AWS) and in
+<strong>PostgreSQL</strong> (locally, with the same SQL patterns Redshift uses). The Redshift-specific design is written as DDL to study.</p>
+<h2 id="architecture">Architecture</h2>
+<pre class="hl"><code>retailflow_curated (silver)                      retailflow_gold (Iceberg, s3://&lt;analytics&gt;/gold/star/)
+  orders ─┐                                        dim_date      (SCD0, 2026–2027)
+  order_items ─┼── MERGE (Athena) ──────────────►   dim_product   (SCD1, overwrite)
+  customers ─┤                                      dim_customer  (SCD2: valid_from, valid_to, is_current)
+  products ─┘                                       fact_sales    (order line, partitioned by month(order_ts))
+
+data/sample/*.csv ── COPY ──► Postgres stg.* ── CALL dw.sp_run_all() ──► dw.dim_* / dw.fact_sales ──► dw.mv_daily_sales
+</code></pre>
+<h2 id="cost-rules">Cost rules</h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Cost</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Athena Iceberg tables</td>
+<td>per TB scanned; tiny here</td>
+<td>The workgroup's scan limit protects you. Run <code>OPTIMIZE</code> after many small MERGEs.</td>
+</tr>
+<tr>
+<td>Postgres in Docker</td>
+<td>free</td>
+<td><a class="file-ref" href="../code/scripts/setup/run-warehouse-local.ps1.html"><code>run-warehouse-local.ps1 -Down</code></a> when finished.</td>
+</tr>
+<tr>
+<td>Redshift Serverless</td>
+<td>blocked</td>
+<td>Study the DDL in <a class="file-ref" href="../code/src/warehouse/redshift/star_schema.sql.html"><code>src/warehouse/redshift/star_schema.sql</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="task-1--iceberg-star-schema-in-athena">Task 1 — Iceberg star schema in Athena</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/analytics/athena/star/01_create_star.sql.html"><code>src/analytics/athena/star/01_create_star.sql</code></a>: Iceberg tables <code>dim_date</code>, <code>dim_product</code>, <code>dim_customer</code>,
+<code>fact_sales</code> (partitioned by <code>month(order_ts)</code>), <code>customer_overrides</code>, and the view <code>v_customer_source</code> (latest silver row
+per customer, with the latest override applied).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/analytics/athena/star/02_load_dims.sql.html"><code>02_load_dims.sql</code></a>: <code>MERGE</code> for <code>dim_date</code> (generated calendar) and <code>dim_product</code> (<strong>SCD Type 1</strong>: update in place).</li>
+</ul>
+<h2 id="task-2--scd-type-2-customers">Task 2 — SCD Type 2 customers</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/analytics/athena/star/03_scd2_customers.sql.html"><code>03_scd2_customers.sql</code></a> in two steps:
+<ol>
+<li><code>MERGE</code> <strong>closes</strong> the current row of every customer whose city or loyalty tier changed (<code>valid_to = now</code>, <code>is_current = false</code>);</li>
+<li><code>INSERT</code> adds a new current row for changed and brand-new customers, with <code>valid_from</code> = the old row's <code>valid_to</code>.</li>
+</ol>
+</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/analytics/athena/star/04_simulate_customer_changes.sql.html"><code>04_simulate_customer_changes.sql</code></a> writes 25 overrides, so re-running step 1–2 creates real history.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Check: every customer has exactly one current row, and closed rows have no gaps or overlaps.</li>
+</ul>
+<h2 id="task-3--fact-table-with-point-in-time-joins">Task 3 — Fact table with point-in-time joins</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/analytics/athena/star/05_load_fact.sql.html"><code>05_load_fact.sql</code></a> <code>MERGE</code>s deduplicated silver orders and items into <code>fact_sales</code>. The customer key is the
+<code>dim_customer</code> version <strong>valid when the order was placed</strong> (<code>order_ts</code> between <code>valid_from</code> and <code>valid_to</code>), falling
+back to an UNKNOWN member.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/analytics/athena/star/06_star_queries.sql.html"><code>06_star_queries.sql</code></a>: revenue by month and category, revenue by tier <strong>at order time</strong>, Iceberg <code>$snapshots</code>, and
+<code>OPTIMIZE … REWRITE DATA USING BIN_PACK</code>.</li>
+</ul>
+<h2 id="task-4--the-same-model-in-a-warehouse-engine-postgres">Task 4 — The same model in a warehouse engine (Postgres)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/warehouse/postgres/sql/01_schema.sql.html"><code>src/warehouse/postgres/sql/01_schema.sql</code></a>: <code>stg.*</code> text staging tables; <code>dw</code> dimensions with identity surrogate keys,
+an unknown member (−1), a partial unique index that allows only one current row per customer, foreign keys from the fact,
+and a <code>dw.load_audit</code> table.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/warehouse/postgres/sql/02_procedures.sql.html"><code>02_procedures.sql</code></a>: <code>sp_load_dim_date</code>, <code>sp_load_dim_product</code> (MERGE), <code>sp_scd2_dim_customer</code>, <code>sp_load_fact_sales</code>
+and <code>sp_run_all</code>, each writing row counts to the audit table.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/warehouse/postgres/sql/03_views.sql.html"><code>03_views.sql</code></a>: materialized view <code>dw.mv_daily_sales</code> and a revenue-by-tier-at-order view.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/warehouse/postgres/load_local.py.html"><code>src/warehouse/postgres/load_local.py</code></a> applies the SQL, streams the CSVs in with <code>COPY FROM STDIN</code>, runs the
+procedures and prints a report. <code>--simulate-changes N</code> changes N customers and re-runs SCD2.</li>
+</ul>
+<h2 id="task-5--redshift-design-theory-written-as-ddl">Task 5 — Redshift design (theory, written as DDL)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/warehouse/redshift/star_schema.sql.html"><code>src/warehouse/redshift/star_schema.sql</code></a>: <code>DISTSTYLE ALL</code> dimensions, a fact distributed on <code>customer_sk</code> with a compound
+sort key on date, <code>COPY</code> from Parquet, <code>MERGE</code>, a <strong>Spectrum</strong> external schema over the Glue catalog, an auto-refresh
+materialized view, a stored procedure, <code>UNLOAD</code> to Parquet, <code>VACUUM</code>/<code>ANALYZE</code> and a data share.</li>
+</ul>
+<h2 id="how-to-run">How to run</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase06</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase06</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-SimulateChanges</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-warehouse-local</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-warehouse-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-SimulateChanges</span> <span class="n">25</span>
+</code></pre>
+<h2 id="exam-notes">Exam notes</h2>
+<ol>
+<li>Star vs snowflake; fact grain; surrogate vs natural keys; unknown members.</li>
+<li>SCD Types 0, 1, 2 and 3, and how each is written with <code>MERGE</code>.</li>
+<li>Iceberg on Athena: ACID <code>MERGE</code>/<code>UPDATE</code>/<code>DELETE</code>, hidden partitioning, snapshots and time travel, <code>OPTIMIZE</code> and <code>VACUUM</code>.</li>
+<li>Redshift distribution styles (AUTO, EVEN, KEY, ALL), sort keys (compound vs interleaved), and how they avoid data movement.</li>
+<li>Redshift Spectrum vs <code>COPY</code>; materialized views and auto refresh; workload management and concurrency scaling.</li>
+<li><code>UNLOAD</code> to S3, data sharing across clusters and accounts, Redshift Serverless RPUs.</li>
+<li>Lake House vs warehouse: when Athena on Iceberg is enough and when Redshift is worth it.</li>
+</ol>
+<h2 id="cleanup">Cleanup</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-warehouse-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Down</span>
+</code></pre>
+<p>The Iceberg tables cost nothing while idle. <a class="file-ref" href="../code/scripts/teardown/teardown-all.ps1.html"><code>teardown-all.ps1 -IncludeData</code></a> drops them.</p>
+
+  </article>
+  <nav class="pager" aria-label="Previous and next lab"><a class="prev" href="lab-05.html"><small>Previous</small>Lab 5 · Streaming</a><a class="next" href="lab-07.html"><small>Next</small>Lab 7 · Orchestration</a></nav>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>file_metric.py · RetailFlow code</title>
+<meta name="description" content="Source of src/ingestion/batch_upload/file_metric.py in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="stylesheet" href="../../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../../index.html#architecture">Architecture</a>
+      <a href="../../../../labs/lab-00.html">Labs</a>
+      <a href="../../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="src/ingestion/batch_upload/file_metric.py"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../../index.html">code</a><span>/</span><a href="../../../index.html#src/">src</a><span>/</span><a href="../../../index.html#src/ingestion/">ingestion</a><span>/</span><a href="../../../index.html#src/ingestion/batch_upload/">batch_upload</a><span>/</span><b>file_metric.py</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Python</span>
+      <span class="muted">23 lines</span>
+      <span class="used"><a class="chip" href="../../../../labs/lab-01.html">Lab 1</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/src/ingestion/batch_upload/file_metric.py">View on GitHub</a>
+    </div>
+    <div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+<a id="L-2" name="L-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<a id="L-3" name="L-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">botocore.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientError</span>
+<a id="L-4" name="L-4"></a>
+<a id="L-5" name="L-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_local_sha256_b64</span><span class="p">(</span><span class="n">file_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="L-6" name="L-6"></a>    <span class="n">sha256</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">()</span>
+<a id="L-7" name="L-7"></a>    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">file_path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+<a id="L-8" name="L-8"></a>        <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="nb">iter</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">8192</span><span class="p">),</span> <span class="sa">b</span><span class="s2">""</span><span class="p">):</span>
+<a id="L-9" name="L-9"></a>            <span class="n">sha256</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+<a id="L-10" name="L-10"></a>    <span class="k">return</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">sha256</span><span class="o">.</span><span class="n">digest</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="L-11" name="L-11"></a>
+<a id="L-12" name="L-12"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_same_checksum</span><span class="p">(</span><span class="n">s3_client</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">local_checksum</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<a id="L-13" name="L-13"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="L-14" name="L-14"></a>        <span class="n">response</span> <span class="o">=</span> <span class="n">s3_client</span><span class="o">.</span><span class="n">head_object</span><span class="p">(</span>
+<a id="L-15" name="L-15"></a>            <span class="n">Bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">,</span>
+<a id="L-16" name="L-16"></a>            <span class="n">Key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+<a id="L-17" name="L-17"></a>        <span class="p">)</span>
+<a id="L-18" name="L-18"></a>        <span class="n">remote_checksum</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Metadata"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sha256"</span><span class="p">)</span>
+<a id="L-19" name="L-19"></a>        <span class="k">return</span> <span class="n">remote_checksum</span> <span class="o">==</span> <span class="n">local_checksum</span>
+<a id="L-20" name="L-20"></a>    <span class="k">except</span> <span class="n">ClientError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+<a id="L-21" name="L-21"></a>        <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="p">[</span><span class="s2">"Error"</span><span class="p">][</span><span class="s2">"Code"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"404"</span><span class="p">:</span>
+<a id="L-22" name="L-22"></a>            <span class="k">return</span> <span class="kc">False</span>
+<a id="L-23" name="L-23"></a>        <span class="k">raise</span>
+</code></pre></div></td></tr></table></div>
+</div>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../../assets/tree.js"></script>
+<script src="../../../../assets/site.js"></script>
+</body>
+</html>

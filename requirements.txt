@@ -1,0 +1,15 @@
+# Core (all phases)
+boto3[crt]>=1.40      # [crt] is required to use `aws login` sessions from Python
+pandas>=2.2
+pyarrow>=17
+faker>=30
+pytest>=8
+pyyaml>=6
+# Later phases (uncomment when the lab unlocks)
+psycopg[binary]>=3.2
+kafka-python-ng>=2.2
+streamlit>=1.40
+# Project site (scripts/site/build_site.py)
+markdown-it-py>=4.0
+mdit-py-plugins>=0.5
+pygments>=2.19

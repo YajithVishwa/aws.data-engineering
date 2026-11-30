@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README.md · RetailFlow code</title>
+<meta name="description" content="Source of labs/README.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../index.html#architecture">Architecture</a>
+      <a href="../../labs/lab-00.html">Labs</a>
+      <a href="../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="labs/README.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../index.html">code</a><span>/</span><a href="../index.html#labs/">labs</a><span>/</span><b>README.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">24 lines</span>
+      <span class="used"><span class="muted">Shared</span></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/labs/README.md">View on GitHub</a>
+    </div>
+    <article class="prose"><h1>Labs</h1>
+<p>Each phase has a lab brief. You build the solution, lab by lab, on the same platform.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Lab</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Guardrails (built for you)</td>
+<td>✅ deployed — finish root MFA + SNS confirm</td>
+</tr>
+<tr>
+<td>1</td>
+<td><a href="../../labs/lab-01.html">S3 data lake</a></td>
+<td>✅ done</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="../../labs/lab-02.html">Glue Data Catalog + Athena</a></td>
+<td>✅ done</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="../../labs/lab-03.html">Batch ETL (Glue, DQ, DataBrew, local Spark)</a></td>
+<td>✅ done</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="../../labs/lab-04.html">Databases &amp; ingestion (RDS, Glue JDBC, DynamoDB)</a></td>
+<td>🚧 in progress</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="../../labs/lab-05.html">Streaming (LocalStack Kinesis/Firehose, Kafka, SQS, Pipes)</a></td>
+<td>built</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="../../labs/lab-06.html">Warehouse &amp; lakehouse (Iceberg, Postgres, Redshift theory)</a></td>
+<td>built</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="../../labs/lab-07.html">Orchestration (Step Functions, EventBridge, Airflow)</a></td>
+<td>built</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="../../labs/lab-08.html">Security &amp; governance</a></td>
+<td>built</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="../../labs/lab-09.html">Monitoring &amp; troubleshooting</a></td>
+<td>built</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="../../labs/lab-10.html">IaC, CI/CD, BI</a></td>
+<td>built</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="../../labs/lab-11.html">Capstone</a></td>
+<td>built</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rules-of-the-game">Rules of the game</h2>
+<ul>
+<li>Write the code yourself. Docs, AWS console exploration and asking Claude <em>concepts</em> are fine.</li>
+<li>Ask Claude for a <strong>hint</strong> when stuck — you get a nudge, not the solution.</li>
+<li>Keep everything reproducible: if it isn't in a template or script, it doesn't count.</li>
+<li>Don't hard-code account IDs or bucket names in code — read them from <code>config/project.env</code>.</li>
+</ul>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Labs</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a>Each phase has a lab brief. You build the solution, lab by lab, on the same platform.
+<a id="L-4" name="L-4"></a>
+<a id="L-5" name="L-5"></a>| Phase | Lab | Status |
+<a id="L-6" name="L-6"></a>|---|---|---|
+<a id="L-7" name="L-7"></a>| 0 | Guardrails (built for you) | ✅ deployed — finish root MFA + SNS confirm |
+<a id="L-8" name="L-8"></a>| 1 | [<span class="nt">S3 data lake</span>](<span class="na">phase-01-s3-data-lake/README.md</span>) | ✅ done |
+<a id="L-9" name="L-9"></a>| 2 | [<span class="nt">Glue Data Catalog + Athena</span>](<span class="na">phase-02-catalog-athena/README.md</span>) | ✅ done |
+<a id="L-10" name="L-10"></a>| 3 | [<span class="nt">Batch ETL (Glue, DQ, DataBrew, local Spark)</span>](<span class="na">phase-03-batch-etl/README.md</span>) | ✅ done |
+<a id="L-11" name="L-11"></a>| 4 | [<span class="nt">Databases &amp; ingestion (RDS, Glue JDBC, DynamoDB)</span>](<span class="na">phase-04-databases-ingestion/README.md</span>) | 🚧 in progress |
+<a id="L-12" name="L-12"></a>| 5 | [<span class="nt">Streaming (LocalStack Kinesis/Firehose, Kafka, SQS, Pipes)</span>](<span class="na">phase-05-streaming/README.md</span>) | built |
+<a id="L-13" name="L-13"></a>| 6 | [<span class="nt">Warehouse &amp; lakehouse (Iceberg, Postgres, Redshift theory)</span>](<span class="na">phase-06-warehouse-lakehouse/README.md</span>) | built |
+<a id="L-14" name="L-14"></a>| 7 | [<span class="nt">Orchestration (Step Functions, EventBridge, Airflow)</span>](<span class="na">phase-07-orchestration/README.md</span>) | built |
+<a id="L-15" name="L-15"></a>| 8 | [<span class="nt">Security &amp; governance</span>](<span class="na">phase-08-security-governance/README.md</span>) | built |
+<a id="L-16" name="L-16"></a>| 9 | [<span class="nt">Monitoring &amp; troubleshooting</span>](<span class="na">phase-09-monitoring/README.md</span>) | built |
+<a id="L-17" name="L-17"></a>| 10 | [<span class="nt">IaC, CI/CD, BI</span>](<span class="na">phase-10-iac-cicd-bi/README.md</span>) | built |
+<a id="L-18" name="L-18"></a>| 11 | [<span class="nt">Capstone</span>](<span class="na">phase-11-capstone/README.md</span>) | built |
+<a id="L-19" name="L-19"></a>
+<a id="L-20" name="L-20"></a><span class="gu">## Rules of the game</span>
+<a id="L-21" name="L-21"></a><span class="k">-</span><span class="w"> </span>Write the code yourself. Docs, AWS console exploration and asking Claude <span class="ge">*concepts*</span> are fine.
+<a id="L-22" name="L-22"></a><span class="k">-</span><span class="w"> </span>Ask Claude for a <span class="gs">**hint**</span> when stuck — you get a nudge, not the solution.
+<a id="L-23" name="L-23"></a><span class="k">-</span><span class="w"> </span>Keep everything reproducible: if it isn't in a template or script, it doesn't count.
+<a id="L-24" name="L-24"></a><span class="k">-</span><span class="w"> </span>Don't hard-code account IDs or bucket names in code — read them from <span class="sb">`config/project.env`</span>.
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../assets/tree.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

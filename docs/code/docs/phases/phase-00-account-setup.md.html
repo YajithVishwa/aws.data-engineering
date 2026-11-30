@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phase-00-account-setup.md · RetailFlow code</title>
+<meta name="description" content="Source of docs/phases/phase-00-account-setup.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="docs/phases/phase-00-account-setup.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#docs/">docs</a><span>/</span><a href="../../index.html#docs/phases/">phases</a><span>/</span><b>phase-00-account-setup.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">64 lines</span>
+      <span class="used"><a class="chip" href="../../../labs/lab-00.html">Lab 0</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/docs/phases/phase-00-account-setup.md">View on GitHub</a>
+    </div>
+    <article class="prose"><p class="note">This is the lab brief. <a href="../../../labs/lab-00.html">Open the lab page</a></p><h1>Phase 0 — Account Setup &amp; Cost Guardrails</h1>
+<p><strong>Status:</strong> guardrails deployed 2026-11-21 · console steps and plan decision pending
+<strong>Region:</strong> <code>ap-southeast-2</code> (Sydney) · <strong>Account:</strong> 325054522164</p>
+<h2 id="what-was-found-in-the-account">What was found in the account</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Account plan</td>
+<td><strong>AWS Free plan</strong> — $190.24 credits left, plan expires <strong>2027-04-13</strong></td>
+</tr>
+<tr>
+<td>Organization</td>
+<td>Account is a member of an AWS-managed organization; its SCP enforces Free-plan service restrictions</td>
+</tr>
+<tr>
+<td>CLI access</td>
+<td><code>aws login</code> session → role <code>AccountFullAccessRole</code> (default profile, ap-southeast-2)</td>
+</tr>
+<tr>
+<td>IAM</td>
+<td>2 IAM users (<code>spark</code>, <code>yajith</code>); IAM role create/delete <strong>works</strong> (needed for Glue, Lambda, etc.)</td>
+</tr>
+<tr>
+<td>Existing spend (Nov, before credits)</td>
+<td>Glue $0.42, S3 $0.09 — from earlier Glue Studio sessions (all now stopped/timed out)</td>
+</tr>
+<tr>
+<td>Existing budget</td>
+<td>&quot;My Monthly Cost Budget&quot; $1 — already at $0.50; will alert often. Keep or delete in console</td>
+</tr>
+<tr>
+<td>Pre-existing resources</td>
+<td>2 DataZone stacks, SageMaker bucket, <code>raw-…</code>, <code>sales-analytics-…</code>, <code>spark-city-data</code> buckets — <strong>not touched</strong> by this project</td>
+</tr>
+</tbody>
+</table>
+<h3 id="services-blocked-on-the-free-plan-probed-2026-11-21">Services blocked on the Free plan (probed 2026-11-21)</h3>
+<table>
+<thead>
+<tr>
+<th>Blocked (SCP deny)</th>
+<th>Allowed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Redshift (provisioned + Serverless + Data API)</td>
+<td>S3, Glue (incl. Data Quality), DataBrew, Athena</td>
+</tr>
+<tr>
+<td>Kinesis Data Streams, Firehose, Managed Flink</td>
+<td>Lambda, Step Functions, EventBridge (+ Scheduler), SNS, SQS</td>
+</tr>
+<tr>
+<td>MSK</td>
+<td>DynamoDB, RDS, Secrets Manager, KMS</td>
+</tr>
+<tr>
+<td>DMS</td>
+<td>Lake Formation, CloudWatch, CloudTrail</td>
+</tr>
+<tr>
+<td>EMR (EC2) and EMR Serverless</td>
+<td>AppFlow, DataSync, OpenSearch, SageMaker</td>
+</tr>
+<tr>
+<td>MWAA</td>
+<td>CodeBuild, CodePipeline, EC2/VPC</td>
+</tr>
+<tr>
+<td>QuickSight, Macie, Transfer Family, Data Exchange</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>➡️ <strong>Decision needed:</strong> upgrade to the Paid plan (credits carry over, everything unlocks, usage
+beyond credits is billed to your card) <strong>or</strong> stay Free and replace blocked services with local
+or theory-only alternatives. See &quot;Free vs Paid plan&quot; in <a href="../02-cost-guardrails.md.html">02-cost-guardrails.md</a>.</p>
+<h2 id="what-was-deployed-cloudformation">What was deployed (CloudFormation)</h2>
+<table>
+<thead>
+<tr>
+<th>Stack</th>
+<th>Template</th>
+<th>Resources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>retailflow-00-guardrails</code></td>
+<td><a href="../../infrastructure/cloudformation/00-guardrails.yaml.html">00-guardrails.yaml</a></td>
+<td>Budget <code>retailflow-monthly-usage</code> $10 (alerts at 50/80/100% actual + 100% forecast), Budget <code>retailflow-daily-usage</code> $1.50, Cost Anomaly monitor (per service) + daily email ≥ $1, SNS topic <code>retailflow-alerts</code></td>
+</tr>
+<tr>
+<td><code>retailflow-00-audit-trail</code></td>
+<td><a href="../../infrastructure/cloudformation/00-audit-trail.yaml.html">00-audit-trail.yaml</a></td>
+<td>Bucket <code>retailflow-325054522164-logs</code> (private, encrypted, TLS-only, 90-day expiry), multi-region trail <code>retailflow-trail</code> with log file validation</td>
+</tr>
+</tbody>
+</table>
+<p>Both budgets <strong>exclude credits</strong> — on the Free plan, net cost stays $0 until credits run out,
+so a normal budget would never warn you. These track the credits you are actually burning.</p>
+<p>Scripts:</p>
+<ul>
+<li>Deploy / update: <a class="file-ref" href="../../scripts/setup/deploy-phase00.ps1.html"><code>.\scripts\setup\deploy-phase00.ps1</code></a></li>
+<li>Session cost check: <a class="file-ref" href="../../scripts/utils/check-costs.ps1.html"><code>.\scripts\utils\check-costs.ps1</code></a> (2 Cost Explorer calls = $0.02)</li>
+<li>Remove (end of project only): <a class="file-ref" href="../../scripts/teardown/teardown-phase00.ps1.html"><code>.\scripts\teardown\teardown-phase00.ps1</code></a></li>
+</ul>
+<h2 id="your-manual-steps-console">Your manual steps (console)</h2>
+<ol>
+<li><strong>Confirm the SNS email</strong> — open the &quot;AWS Notification - Subscription Confirmation&quot; email and click <em>Confirm subscription</em> (until then, pipeline alerts can't reach you).</li>
+<li><strong>Root MFA</strong> — <code>AccountMFAEnabled = 0</code>. Sign in as root → top-right account menu → <em>Security credentials</em> → <em>Assign MFA device</em> (authenticator app or passkey).</li>
+<li><strong>Daily identity</strong> — you already sign in without root via <code>aws login</code>. If you use the IAM users <code>spark</code>/<code>yajith</code>, make sure each has MFA and no long-lived access keys you don't need (IAM → Users → Security credentials).</li>
+<li><strong>Old $1 budget</strong> — optional: delete &quot;My Monthly Cost Budget&quot; in Billing → Budgets to avoid duplicate alerts.</li>
+<li><strong>Free-plan decision</strong> — see above.</li>
+</ol>
+<h2 id="exam-notes-from-this-phase">Exam notes from this phase</h2>
+<ul>
+<li><strong>Root user</strong>: lock it away with MFA; use it only for the few root-only tasks (close account, change support plan, some billing settings).</li>
+<li><strong>IAM users vs roles vs Identity Center</strong>: prefer temporary credentials (roles, Identity Center, <code>aws login</code>) over long-lived access keys.</li>
+<li><strong>SCPs</strong> (AWS Organizations) set the <em>maximum</em> permissions in member accounts — an explicit deny in an SCP beats any IAM allow, even for admins. You saw this live: <code>AccountFullAccessRole</code> could not call <code>kinesis:ListStreams</code>.</li>
+<li><strong>CloudTrail</strong>: event history = 90 days of management events for free; a <em>trail</em> delivers events to S3 for long-term retention/Athena querying. Management events in the first trail are free; <strong>data events</strong> (S3 object-level, Lambda invoke) cost extra. Log file validation detects tampering (SHA-256 digest files).</li>
+<li><strong>Budgets</strong> alert; they do not stop resources (Budget <em>actions</em> can apply IAM/SCP policies or stop EC2/RDS). <strong>Cost Anomaly Detection</strong> uses ML on spend patterns.</li>
+<li><strong>Bucket policy for CloudTrail</strong> uses <code>aws:SourceArn</code> — the confused-deputy protection pattern.</li>
+</ul>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span>
+<span class="normal"><a href="#L-63">63</a></span>
+<span class="normal"><a href="#L-64">64</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Phase 0 — Account Setup &amp; Cost Guardrails</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="gs">**Status:**</span> guardrails deployed 2026-11-21 · console steps and plan decision pending
+<a id="L-4" name="L-4"></a><span class="gs">**Region:**</span> <span class="sb">`ap-southeast-2`</span> (Sydney) · <span class="gs">**Account:**</span> 325054522164
+<a id="L-5" name="L-5"></a>
+<a id="L-6" name="L-6"></a><span class="gu">## What was found in the account</span>
+<a id="L-7" name="L-7"></a>
+<a id="L-8" name="L-8"></a>| Item | Finding |
+<a id="L-9" name="L-9"></a>|---|---|
+<a id="L-10" name="L-10"></a>| Account plan | <span class="gs">**AWS Free plan**</span> — $190.24 credits left, plan expires <span class="gs">**2027-04-13**</span> |
+<a id="L-11" name="L-11"></a>| Organization | Account is a member of an AWS-managed organization; its SCP enforces Free-plan service restrictions |
+<a id="L-12" name="L-12"></a>| CLI access | <span class="sb">`aws login`</span> session → role <span class="sb">`AccountFullAccessRole`</span> (default profile, ap-southeast-2) |
+<a id="L-13" name="L-13"></a>| IAM | 2 IAM users (<span class="sb">`spark`</span>, <span class="sb">`yajith`</span>); IAM role create/delete <span class="gs">**works**</span> (needed for Glue, Lambda, etc.) |
+<a id="L-14" name="L-14"></a>| Existing spend (Nov, before credits) | Glue $0.42, S3 $0.09 — from earlier Glue Studio sessions (all now stopped/timed out) |
+<a id="L-15" name="L-15"></a>| Existing budget | "My Monthly Cost Budget" $1 — already at $0.50; will alert often. Keep or delete in console |
+<a id="L-16" name="L-16"></a>| Pre-existing resources | 2 DataZone stacks, SageMaker bucket, <span class="sb">`raw-…`</span>, <span class="sb">`sales-analytics-…`</span>, <span class="sb">`spark-city-data`</span> buckets — <span class="gs">**not touched**</span> by this project |
+<a id="L-17" name="L-17"></a>
+<a id="L-18" name="L-18"></a><span class="gu">### Services blocked on the Free plan (probed 2026-11-21)</span>
+<a id="L-19" name="L-19"></a>
+<a id="L-20" name="L-20"></a>| Blocked (SCP deny) | Allowed |
+<a id="L-21" name="L-21"></a>|---|---|
+<a id="L-22" name="L-22"></a>| Redshift (provisioned + Serverless + Data API) | S3, Glue (incl. Data Quality), DataBrew, Athena |
+<a id="L-23" name="L-23"></a>| Kinesis Data Streams, Firehose, Managed Flink | Lambda, Step Functions, EventBridge (+ Scheduler), SNS, SQS |
+<a id="L-24" name="L-24"></a>| MSK | DynamoDB, RDS, Secrets Manager, KMS |
+<a id="L-25" name="L-25"></a>| DMS | Lake Formation, CloudWatch, CloudTrail |
+<a id="L-26" name="L-26"></a>| EMR (EC2) and EMR Serverless | AppFlow, DataSync, OpenSearch, SageMaker |
+<a id="L-27" name="L-27"></a>| MWAA | CodeBuild, CodePipeline, EC2/VPC |
+<a id="L-28" name="L-28"></a>| QuickSight, Macie, Transfer Family, Data Exchange | |
+<a id="L-29" name="L-29"></a>
+<a id="L-30" name="L-30"></a>➡️ <span class="gs">**Decision needed:**</span> upgrade to the Paid plan (credits carry over, everything unlocks, usage
+<a id="L-31" name="L-31"></a>beyond credits is billed to your card) <span class="gs">**or**</span> stay Free and replace blocked services with local
+<a id="L-32" name="L-32"></a>or theory-only alternatives. See "Free vs Paid plan" in [<span class="nt">02-cost-guardrails.md</span>](<span class="na">../02-cost-guardrails.md</span>).
+<a id="L-33" name="L-33"></a>
+<a id="L-34" name="L-34"></a><span class="gu">## What was deployed (CloudFormation)</span>
+<a id="L-35" name="L-35"></a>
+<a id="L-36" name="L-36"></a>| Stack | Template | Resources |
+<a id="L-37" name="L-37"></a>|---|---|---|
+<a id="L-38" name="L-38"></a>| <span class="sb">`retailflow-00-guardrails`</span> | [<span class="nt">00-guardrails.yaml</span>](<span class="na">../../infrastructure/cloudformation/00-guardrails.yaml</span>) | Budget <span class="sb">`retailflow-monthly-usage`</span> $10 (alerts at 50/80/100% actual + 100% forecast), Budget <span class="sb">`retailflow-daily-usage`</span> $1.50, Cost Anomaly monitor (per service) + daily email ≥ $1, SNS topic <span class="sb">`retailflow-alerts`</span> |
+<a id="L-39" name="L-39"></a>| <span class="sb">`retailflow-00-audit-trail`</span> | [<span class="nt">00-audit-trail.yaml</span>](<span class="na">../../infrastructure/cloudformation/00-audit-trail.yaml</span>) | Bucket <span class="sb">`retailflow-325054522164-logs`</span> (private, encrypted, TLS-only, 90-day expiry), multi-region trail <span class="sb">`retailflow-trail`</span> with log file validation |
+<a id="L-40" name="L-40"></a>
+<a id="L-41" name="L-41"></a>Both budgets <span class="gs">**exclude credits**</span> — on the Free plan, net cost stays $0 until credits run out,
+<a id="L-42" name="L-42"></a>so a normal budget would never warn you. These track the credits you are actually burning.
+<a id="L-43" name="L-43"></a>
+<a id="L-44" name="L-44"></a>Scripts:
+<a id="L-45" name="L-45"></a><span class="k">-</span><span class="w"> </span>Deploy / update: <span class="sb">`.\scripts\setup\deploy-phase00.ps1`</span>
+<a id="L-46" name="L-46"></a><span class="k">-</span><span class="w"> </span>Session cost check: <span class="sb">`.\scripts\utils\check-costs.ps1`</span> (2 Cost Explorer calls = $0.02)
+<a id="L-47" name="L-47"></a><span class="k">-</span><span class="w"> </span>Remove (end of project only): <span class="sb">`.\scripts\teardown\teardown-phase00.ps1`</span>
+<a id="L-48" name="L-48"></a>
+<a id="L-49" name="L-49"></a><span class="gu">## Your manual steps (console)</span>
+<a id="L-50" name="L-50"></a>
+<a id="L-51" name="L-51"></a><span class="k">1.</span> <span class="gs">**Confirm the SNS email**</span> — open the "AWS Notification - Subscription Confirmation" email and click <span class="ge">*Confirm subscription*</span> (until then, pipeline alerts can't reach you).
+<a id="L-52" name="L-52"></a><span class="k">2.</span> <span class="gs">**Root MFA**</span> — <span class="sb">`AccountMFAEnabled = 0`</span>. Sign in as root → top-right account menu → <span class="ge">*Security credentials*</span> → <span class="ge">*Assign MFA device*</span> (authenticator app or passkey).
+<a id="L-53" name="L-53"></a><span class="k">3.</span> <span class="gs">**Daily identity**</span> — you already sign in without root via <span class="sb">`aws login`</span>. If you use the IAM users <span class="sb">`spark`</span>/<span class="sb">`yajith`</span>, make sure each has MFA and no long-lived access keys you don't need (IAM → Users → Security credentials).
+<a id="L-54" name="L-54"></a><span class="k">4.</span> <span class="gs">**Old $1 budget**</span> — optional: delete "My Monthly Cost Budget" in Billing → Budgets to avoid duplicate alerts.
+<a id="L-55" name="L-55"></a><span class="k">5.</span> <span class="gs">**Free-plan decision**</span> — see above.
+<a id="L-56" name="L-56"></a>
+<a id="L-57" name="L-57"></a><span class="gu">## Exam notes from this phase</span>
+<a id="L-58" name="L-58"></a>
+<a id="L-59" name="L-59"></a><span class="k">-</span><span class="w"> </span><span class="gs">**Root user**</span>: lock it away with MFA; use it only for the few root-only tasks (close account, change support plan, some billing settings).
+<a id="L-60" name="L-60"></a><span class="k">-</span><span class="w"> </span><span class="gs">**IAM users vs roles vs Identity Center**</span>: prefer temporary credentials (roles, Identity Center, <span class="sb">`aws login`</span>) over long-lived access keys.
+<a id="L-61" name="L-61"></a><span class="k">-</span><span class="w"> </span><span class="gs">**SCPs**</span> (AWS Organizations) set the <span class="ge">*maximum*</span> permissions in member accounts — an explicit deny in an SCP beats any IAM allow, even for admins. You saw this live: <span class="sb">`AccountFullAccessRole`</span> could not call <span class="sb">`kinesis:ListStreams`</span>.
+<a id="L-62" name="L-62"></a><span class="k">-</span><span class="w"> </span><span class="gs">**CloudTrail**</span>: event history = 90 days of management events for free; a <span class="ge">*trail*</span> delivers events to S3 for long-term retention/Athena querying. Management events in the first trail are free; <span class="gs">**data events**</span> (S3 object-level, Lambda invoke) cost extra. Log file validation detects tampering (SHA-256 digest files).
+<a id="L-63" name="L-63"></a><span class="k">-</span><span class="w"> </span><span class="gs">**Budgets**</span> alert; they do not stop resources (Budget <span class="ge">*actions*</span> can apply IAM/SCP policies or stop EC2/RDS). <span class="gs">**Cost Anomaly Detection**</span> uses ML on spend patterns.
+<a id="L-64" name="L-64"></a><span class="k">-</span><span class="w"> </span><span class="gs">**Bucket policy for CloudTrail**</span> uses <span class="sb">`aws:SourceArn`</span> — the confused-deputy protection pattern.
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>

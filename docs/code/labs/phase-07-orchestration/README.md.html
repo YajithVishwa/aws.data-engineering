@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README.md · RetailFlow code</title>
+<meta name="description" content="Source of labs/phase-07-orchestration/README.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="labs/phase-07-orchestration/README.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#labs/">labs</a><span>/</span><a href="../../index.html#labs/phase-07-orchestration/">phase-07-orchestration</a><span>/</span><b>README.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">87 lines</span>
+      <span class="used"><a class="chip" href="../../../labs/lab-07.html">Lab 7</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/labs/phase-07-orchestration/README.md">View on GitHub</a>
+    </div>
+    <article class="prose"><p class="note">This is the lab brief. <a href="../../../labs/lab-07.html">Open the lab page</a></p><h1>Lab 7 — Orchestration: Step Functions, EventBridge, Glue Workflows, Airflow</h1>
+<p><strong>Domain focus:</strong> Data Ingestion &amp; Transformation (34%) · Data Operations &amp; Support (22%)
+<strong>Time:</strong> 8–10 hours · <strong>Cost:</strong> about $0.50–1 of credits per full pipeline run (Glue DPU minutes); the orchestration itself is almost free
+<strong>Prerequisites:</strong> Lab 3 done (crawler, both Glue jobs, the DQ ruleset), alert topic from Lab 0</p>
+<h2 id="scenario">Scenario</h2>
+<p>Today someone starts the crawler and the two Glue jobs by hand, in the right order, and checks the data quality score by eye.
+RetailFlow wants that to happen automatically:</p>
+<ul>
+<li><strong>when new orders land</strong> in the raw bucket, and as a <strong>nightly safety net</strong> at 02:00 Sydney time;</li>
+<li>with a <strong>quality gate</strong>: gold is only rebuilt if silver passes the data quality ruleset;</li>
+<li>with <strong>retries</strong> for transient failures and an <strong>SNS alert</strong> for real ones.</li>
+</ul>
+<p>The same pipeline is built three ways, so you can compare them: Step Functions (the main one), a Glue Workflow
+(Glue-only) and an Airflow DAG (the MWAA substitute, run locally).</p>
+<h2 id="architecture">Architecture</h2>
+<pre class="hl"><code>S3 Object Created (raw/orders/) ──EventBridge rule──┐
+EventBridge Scheduler cron(0 2 * * ? *) Sydney ─────┼──► Step Functions retailflow-pipeline
+                                                     │      StartCrawler → wait/poll → BronzeToSilver (.sync, retries)
+                                                     │      → StartDataQuality → poll → GetResult → score ≥ 0.8 ?
+                                                     │           yes → SilverToGold (.sync) → SNS success
+                                                     │           no / any error → SNS failure → Fail
+Glue Workflow retailflow-glue-pipeline: wf-start (crawler) → wf-silver (on crawl success) → wf-gold (on job success)
+Airflow DAG retailflow_pipeline: crawl_raw &gt;&gt; bronze_to_silver &gt;&gt; silver_quality_gate &gt;&gt; silver_to_gold &gt;&gt; notify_success
+</code></pre>
+<h2 id="cost-rules">Cost rules</h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Cost</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Step Functions standard</td>
+<td>4,000 free state transitions/month</td>
+<td>One run uses about 30.</td>
+</tr>
+<tr>
+<td>EventBridge rule + Scheduler</td>
+<td>free at this volume</td>
+<td>Deployed <strong>DISABLED</strong> by default, so nothing starts on its own.</td>
+</tr>
+<tr>
+<td>Glue jobs started by the pipeline</td>
+<td>DPU minutes</td>
+<td>Every trigger costs real money: enable triggers only while testing.</td>
+</tr>
+<tr>
+<td>Airflow in Docker</td>
+<td>free</td>
+<td>Stop the container when finished.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="task-1--step-functions-pipeline">Task 1 — Step Functions pipeline</h2>
+<p><strong><a class="file-ref" href="../../infrastructure/cloudformation/07-orchestration.yaml.html"><code>infrastructure/cloudformation/07-orchestration.yaml</code></a></strong> → stack <strong><code>retailflow-07-orchestration</code></strong>.</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> State machine <code>retailflow-pipeline</code> written in YAML with <code>DefinitionSubstitutions</code>, so the ASL holds no account values.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> The crawler is started with the AWS SDK integration and <strong>polled</strong> (<code>GetCrawler</code> + <code>Wait</code>), because crawlers have no <code>.sync</code>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Both Glue jobs use <strong><code>glue:startJobRun.sync</code></strong> (the state waits for the job), with <code>Retry</code> on transient errors and
+backoff.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> The DQ ruleset is evaluated, polled, its result read, and a <strong>Choice</strong> state passes only if the score is at least 0.8.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Every task has a <code>Catch</code> that publishes to the alerts topic and ends in a <code>Fail</code> state.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Least-privilege role: only these jobs, this crawler, the DQ APIs, <code>iam:PassRole</code> on the ETL role, and the topic.</li>
+</ul>
+<h2 id="task-2--event-driven-and-scheduled-starts">Task 2 — Event-driven and scheduled starts</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Rule <code>retailflow-raw-orders-arrived</code>: S3 <code>Object Created</code> events for the raw bucket, <code>orders/</code> prefix, target the state
+machine with a retry policy.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Schedule <code>retailflow-nightly-pipeline</code>: <code>cron(0 2 * * ? *)</code> in <code>Australia/Sydney</code> with a 15-minute flexible window.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Both use the <code>TriggersState</code> parameter (default <code>DISABLED</code>). Deploy with <code>-EnableTriggers</code> to switch them on.</li>
+</ul>
+<h2 id="task-3--glue-workflow">Task 3 — Glue Workflow</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Workflow <code>retailflow-glue-pipeline</code> with an on-demand start trigger and two <strong>conditional</strong> triggers (crawler succeeded →
+silver job; silver job succeeded → gold job). Note what it can't do that Step Functions can (the quality gate, alerts).</li>
+</ul>
+<h2 id="task-4--airflow-dag-mwaa-substitute">Task 4 — Airflow DAG (MWAA substitute)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../src/orchestration/airflow/dags/retailflow_pipeline.py.html"><code>src/orchestration/airflow/dags/retailflow_pipeline.py</code></a>: Amazon provider operators for the crawler, both Glue jobs,
+<code>GlueDataQualityRuleSetEvaluationRunOperator</code> with <code>verify_result_status=True</code>, and SNS notifications.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <code>notify_failure</code> uses <code>TriggerRule.ONE_FAILED</code>, the Airflow equivalent of a <code>Catch</code>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <code>schedule=&#x27;0 2 * * *&#x27;</code>, <code>catchup=False</code>, <code>max_active_runs=1</code>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../scripts/setup/run-airflow-local.ps1.html"><code>scripts/setup/run-airflow-local.ps1</code></a> starts Airflow in Docker with your current <code>aws login</code> session passed in as
+environment variables (never written to a file).</li>
+</ul>
+<h2 id="how-to-run">How to run</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase07</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="nb">start-pipeline</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Wait</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="nb">start-pipeline</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Engine</span> <span class="n">GlueWorkflow</span> <span class="n">-Wait</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-airflow-local</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<h2 id="exam-notes">Exam notes</h2>
+<ol>
+<li>Step Functions standard vs express; <code>.sync</code> vs <code>.waitForTaskToken</code> vs request-response; Map and Parallel states.</li>
+<li>Retry vs Catch, error names (<code>States.ALL</code>, <code>States.TaskFailed</code>, service errors), backoff and jitter.</li>
+<li>EventBridge rules vs EventBridge Scheduler; S3 → EventBridge notifications vs S3 event notifications to SQS/Lambda.</li>
+<li>Glue Workflows and triggers (on-demand, scheduled, conditional, event-based with batching).</li>
+<li>MWAA: environments, DAGs in S3, <a class="file-ref" href="../../requirements.txt.html"><code>requirements.txt</code></a>, workers and schedulers, when to choose it over Step Functions.</li>
+<li>Idempotency: why every task in a pipeline must be safe to re-run.</li>
+</ol>
+<h2 id="cleanup">Cleanup</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">teardown</span><span class="p">\</span><span class="n">teardown-phase07</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span>
+<span class="normal"><a href="#L-63">63</a></span>
+<span class="normal"><a href="#L-64">64</a></span>
+<span class="normal"><a href="#L-65">65</a></span>
+<span class="normal"><a href="#L-66">66</a></span>
+<span class="normal"><a href="#L-67">67</a></span>
+<span class="normal"><a href="#L-68">68</a></span>
+<span class="normal"><a href="#L-69">69</a></span>
+<span class="normal"><a href="#L-70">70</a></span>
+<span class="normal"><a href="#L-71">71</a></span>
+<span class="normal"><a href="#L-72">72</a></span>
+<span class="normal"><a href="#L-73">73</a></span>
+<span class="normal"><a href="#L-74">74</a></span>
+<span class="normal"><a href="#L-75">75</a></span>
+<span class="normal"><a href="#L-76">76</a></span>
+<span class="normal"><a href="#L-77">77</a></span>
+<span class="normal"><a href="#L-78">78</a></span>
+<span class="normal"><a href="#L-79">79</a></span>
+<span class="normal"><a href="#L-80">80</a></span>
+<span class="normal"><a href="#L-81">81</a></span>
+<span class="normal"><a href="#L-82">82</a></span>
+<span class="normal"><a href="#L-83">83</a></span>
+<span class="normal"><a href="#L-84">84</a></span>
+<span class="normal"><a href="#L-85">85</a></span>
+<span class="normal"><a href="#L-86">86</a></span>
+<span class="normal"><a href="#L-87">87</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Lab 7 — Orchestration: Step Functions, EventBridge, Glue Workflows, Airflow</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="gs">**Domain focus:**</span> Data Ingestion &amp; Transformation (34%) · Data Operations &amp; Support (22%)
+<a id="L-4" name="L-4"></a><span class="gs">**Time:**</span> 8–10 hours · <span class="gs">**Cost:**</span> about $0.50–1 of credits per full pipeline run (Glue DPU minutes); the orchestration itself is almost free
+<a id="L-5" name="L-5"></a><span class="gs">**Prerequisites:**</span> Lab 3 done (crawler, both Glue jobs, the DQ ruleset), alert topic from Lab 0
+<a id="L-6" name="L-6"></a>
+<a id="L-7" name="L-7"></a><span class="gu">## Scenario</span>
+<a id="L-8" name="L-8"></a>Today someone starts the crawler and the two Glue jobs by hand, in the right order, and checks the data quality score by eye.
+<a id="L-9" name="L-9"></a>RetailFlow wants that to happen automatically:
+<a id="L-10" name="L-10"></a><span class="k">-</span><span class="w"> </span><span class="gs">**when new orders land**</span> in the raw bucket, and as a <span class="gs">**nightly safety net**</span> at 02:00 Sydney time;
+<a id="L-11" name="L-11"></a><span class="k">-</span><span class="w"> </span>with a <span class="gs">**quality gate**</span>: gold is only rebuilt if silver passes the data quality ruleset;
+<a id="L-12" name="L-12"></a><span class="k">-</span><span class="w"> </span>with <span class="gs">**retries**</span> for transient failures and an <span class="gs">**SNS alert**</span> for real ones.
+<a id="L-13" name="L-13"></a>
+<a id="L-14" name="L-14"></a>The same pipeline is built three ways, so you can compare them: Step Functions (the main one), a Glue Workflow
+<a id="L-15" name="L-15"></a>(Glue-only) and an Airflow DAG (the MWAA substitute, run locally).
+<a id="L-16" name="L-16"></a>
+<a id="L-17" name="L-17"></a><span class="gu">## Architecture</span>
+<a id="L-18" name="L-18"></a>
+<a id="L-19" name="L-19"></a><span class="sb">```</span>
+<a id="L-20" name="L-20"></a><span class="sb">S3 Object Created (raw/orders/) ──EventBridge rule──┐</span>
+<a id="L-21" name="L-21"></a><span class="sb">EventBridge Scheduler cron(0 2 * * ? *) Sydney ─────┼──► Step Functions retailflow-pipeline</span>
+<a id="L-22" name="L-22"></a><span class="sb">                                                     │      StartCrawler → wait/poll → BronzeToSilver (.sync, retries)</span>
+<a id="L-23" name="L-23"></a><span class="sb">                                                     │      → StartDataQuality → poll → GetResult → score ≥ 0.8 ?</span>
+<a id="L-24" name="L-24"></a><span class="sb">                                                     │           yes → SilverToGold (.sync) → SNS success</span>
+<a id="L-25" name="L-25"></a><span class="sb">                                                     │           no / any error → SNS failure → Fail</span>
+<a id="L-26" name="L-26"></a><span class="sb">Glue Workflow retailflow-glue-pipeline: wf-start (crawler) → wf-silver (on crawl success) → wf-gold (on job success)</span>
+<a id="L-27" name="L-27"></a><span class="sb">Airflow DAG retailflow_pipeline: crawl_raw &gt;&gt; bronze_to_silver &gt;&gt; silver_quality_gate &gt;&gt; silver_to_gold &gt;&gt; notify_success</span>
+<a id="L-28" name="L-28"></a><span class="sb">```</span>
+<a id="L-29" name="L-29"></a>
+<a id="L-30" name="L-30"></a><span class="gu">## Cost rules</span>
+<a id="L-31" name="L-31"></a>| Resource | Cost | Rule |
+<a id="L-32" name="L-32"></a>|---|---|---|
+<a id="L-33" name="L-33"></a>| Step Functions standard | 4,000 free state transitions/month | One run uses about 30. |
+<a id="L-34" name="L-34"></a>| EventBridge rule + Scheduler | free at this volume | Deployed <span class="gs">**DISABLED**</span> by default, so nothing starts on its own. |
+<a id="L-35" name="L-35"></a>| Glue jobs started by the pipeline | DPU minutes | Every trigger costs real money: enable triggers only while testing. |
+<a id="L-36" name="L-36"></a>| Airflow in Docker | free | Stop the container when finished. |
+<a id="L-37" name="L-37"></a>
+<a id="L-38" name="L-38"></a>---
+<a id="L-39" name="L-39"></a>
+<a id="L-40" name="L-40"></a><span class="gu">## Task 1 — Step Functions pipeline</span>
+<a id="L-41" name="L-41"></a><span class="gs">**`infrastructure/cloudformation/07-orchestration.yaml`**</span> → stack <span class="gs">**`retailflow-07-orchestration`**</span>.
+<a id="L-42" name="L-42"></a><span class="k">- [x]</span> State machine <span class="sb">`retailflow-pipeline`</span> written in YAML with <span class="sb">`DefinitionSubstitutions`</span>, so the ASL holds no account values.
+<a id="L-43" name="L-43"></a><span class="k">- [x]</span> The crawler is started with the AWS SDK integration and <span class="gs">**polled**</span> (<span class="sb">`GetCrawler`</span> + <span class="sb">`Wait`</span>), because crawlers have no <span class="sb">`.sync`</span>.
+<a id="L-44" name="L-44"></a><span class="k">- [x]</span> Both Glue jobs use <span class="gs">**`glue:startJobRun.sync`**</span> (the state waits for the job), with <span class="sb">`Retry`</span> on transient errors and
+<a id="L-45" name="L-45"></a>      backoff.
+<a id="L-46" name="L-46"></a><span class="k">- [x]</span> The DQ ruleset is evaluated, polled, its result read, and a <span class="gs">**Choice**</span> state passes only if the score is at least 0.8.
+<a id="L-47" name="L-47"></a><span class="k">- [x]</span> Every task has a <span class="sb">`Catch`</span> that publishes to the alerts topic and ends in a <span class="sb">`Fail`</span> state.
+<a id="L-48" name="L-48"></a><span class="k">- [x]</span> Least-privilege role: only these jobs, this crawler, the DQ APIs, <span class="sb">`iam:PassRole`</span> on the ETL role, and the topic.
+<a id="L-49" name="L-49"></a>
+<a id="L-50" name="L-50"></a><span class="gu">## Task 2 — Event-driven and scheduled starts</span>
+<a id="L-51" name="L-51"></a><span class="k">- [x]</span> Rule <span class="sb">`retailflow-raw-orders-arrived`</span>: S3 <span class="sb">`Object Created`</span> events for the raw bucket, <span class="sb">`orders/`</span> prefix, target the state
+<a id="L-52" name="L-52"></a>      machine with a retry policy.
+<a id="L-53" name="L-53"></a><span class="k">- [x]</span> Schedule <span class="sb">`retailflow-nightly-pipeline`</span>: <span class="sb">`cron(0 2 * * ? *)`</span> in <span class="sb">`Australia/Sydney`</span> with a 15-minute flexible window.
+<a id="L-54" name="L-54"></a><span class="k">- [x]</span> Both use the <span class="sb">`TriggersState`</span> parameter (default <span class="sb">`DISABLED`</span>). Deploy with <span class="sb">`-EnableTriggers`</span> to switch them on.
+<a id="L-55" name="L-55"></a>
+<a id="L-56" name="L-56"></a><span class="gu">## Task 3 — Glue Workflow</span>
+<a id="L-57" name="L-57"></a><span class="k">- [x]</span> Workflow <span class="sb">`retailflow-glue-pipeline`</span> with an on-demand start trigger and two <span class="gs">**conditional**</span> triggers (crawler succeeded →
+<a id="L-58" name="L-58"></a>      silver job; silver job succeeded → gold job). Note what it can't do that Step Functions can (the quality gate, alerts).
+<a id="L-59" name="L-59"></a>
+<a id="L-60" name="L-60"></a><span class="gu">## Task 4 — Airflow DAG (MWAA substitute)</span>
+<a id="L-61" name="L-61"></a><span class="k">- [x]</span> <span class="sb">`src/orchestration/airflow/dags/retailflow_pipeline.py`</span>: Amazon provider operators for the crawler, both Glue jobs,
+<a id="L-62" name="L-62"></a>      <span class="sb">`GlueDataQualityRuleSetEvaluationRunOperator`</span> with <span class="sb">`verify_result_status=True`</span>, and SNS notifications.
+<a id="L-63" name="L-63"></a><span class="k">- [x]</span> <span class="sb">`notify_failure`</span> uses <span class="sb">`TriggerRule.ONE_FAILED`</span>, the Airflow equivalent of a <span class="sb">`Catch`</span>.
+<a id="L-64" name="L-64"></a><span class="k">- [x]</span> <span class="sb">`schedule='0 2 * * *'`</span>, <span class="sb">`catchup=False`</span>, <span class="sb">`max_active_runs=1`</span>.
+<a id="L-65" name="L-65"></a><span class="k">- [x]</span> <span class="sb">`scripts/setup/run-airflow-local.ps1`</span> starts Airflow in Docker with your current <span class="sb">`aws login`</span> session passed in as
+<a id="L-66" name="L-66"></a>      environment variables (never written to a file).
+<a id="L-67" name="L-67"></a>
+<a id="L-68" name="L-68"></a><span class="gu">## How to run</span>
+<a id="L-69" name="L-69"></a><span class="sb">```powershell</span>
+<a id="L-70" name="L-70"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase07</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-71" name="L-71"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="nb">start-pipeline</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Wait</span>
+<a id="L-72" name="L-72"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="nb">start-pipeline</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Engine</span> <span class="n">GlueWorkflow</span> <span class="n">-Wait</span>
+<a id="L-73" name="L-73"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-airflow-local</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-74" name="L-74"></a><span class="sb">```</span>
+<a id="L-75" name="L-75"></a>
+<a id="L-76" name="L-76"></a><span class="gu">## Exam notes</span>
+<a id="L-77" name="L-77"></a><span class="k">1.</span> Step Functions standard vs express; <span class="sb">`.sync`</span> vs <span class="sb">`.waitForTaskToken`</span> vs request-response; Map and Parallel states.
+<a id="L-78" name="L-78"></a><span class="k">2.</span> Retry vs Catch, error names (<span class="sb">`States.ALL`</span>, <span class="sb">`States.TaskFailed`</span>, service errors), backoff and jitter.
+<a id="L-79" name="L-79"></a><span class="k">3.</span> EventBridge rules vs EventBridge Scheduler; S3 → EventBridge notifications vs S3 event notifications to SQS/Lambda.
+<a id="L-80" name="L-80"></a><span class="k">4.</span> Glue Workflows and triggers (on-demand, scheduled, conditional, event-based with batching).
+<a id="L-81" name="L-81"></a><span class="k">5.</span> MWAA: environments, DAGs in S3, <span class="sb">`requirements.txt`</span>, workers and schedulers, when to choose it over Step Functions.
+<a id="L-82" name="L-82"></a><span class="k">6.</span> Idempotency: why every task in a pipeline must be safe to re-run.
+<a id="L-83" name="L-83"></a>
+<a id="L-84" name="L-84"></a><span class="gu">## Cleanup</span>
+<a id="L-85" name="L-85"></a><span class="sb">```powershell</span>
+<a id="L-86" name="L-86"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">teardown</span><span class="p">\</span><span class="n">teardown-phase07</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-87" name="L-87"></a><span class="sb">```</span>
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>

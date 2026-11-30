@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>delivery.py · RetailFlow code</title>
+<meta name="description" content="Source of src/streaming/firehose/delivery.py in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../../assets/site.css">
+<link rel="stylesheet" href="../../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../../index.html#architecture">Architecture</a>
+      <a href="../../../../labs/lab-00.html">Labs</a>
+      <a href="../../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="src/streaming/firehose/delivery.py"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../../index.html">code</a><span>/</span><a href="../../../index.html#src/">src</a><span>/</span><a href="../../../index.html#src/streaming/">streaming</a><span>/</span><a href="../../../index.html#src/streaming/firehose/">firehose</a><span>/</span><b>delivery.py</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Python</span>
+      <span class="muted">93 lines</span>
+      <span class="used"><a class="chip" href="../../../../labs/lab-05.html">Lab 5</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/src/streaming/firehose/delivery.py">View on GitHub</a>
+    </div>
+    <div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span>
+<span class="normal"><a href="#L-63">63</a></span>
+<span class="normal"><a href="#L-64">64</a></span>
+<span class="normal"><a href="#L-65">65</a></span>
+<span class="normal"><a href="#L-66">66</a></span>
+<span class="normal"><a href="#L-67">67</a></span>
+<span class="normal"><a href="#L-68">68</a></span>
+<span class="normal"><a href="#L-69">69</a></span>
+<span class="normal"><a href="#L-70">70</a></span>
+<span class="normal"><a href="#L-71">71</a></span>
+<span class="normal"><a href="#L-72">72</a></span>
+<span class="normal"><a href="#L-73">73</a></span>
+<span class="normal"><a href="#L-74">74</a></span>
+<span class="normal"><a href="#L-75">75</a></span>
+<span class="normal"><a href="#L-76">76</a></span>
+<span class="normal"><a href="#L-77">77</a></span>
+<span class="normal"><a href="#L-78">78</a></span>
+<span class="normal"><a href="#L-79">79</a></span>
+<span class="normal"><a href="#L-80">80</a></span>
+<span class="normal"><a href="#L-81">81</a></span>
+<span class="normal"><a href="#L-82">82</a></span>
+<span class="normal"><a href="#L-83">83</a></span>
+<span class="normal"><a href="#L-84">84</a></span>
+<span class="normal"><a href="#L-85">85</a></span>
+<span class="normal"><a href="#L-86">86</a></span>
+<span class="normal"><a href="#L-87">87</a></span>
+<span class="normal"><a href="#L-88">88</a></span>
+<span class="normal"><a href="#L-89">89</a></span>
+<span class="normal"><a href="#L-90">90</a></span>
+<span class="normal"><a href="#L-91">91</a></span>
+<span class="normal"><a href="#L-92">92</a></span>
+<span class="normal"><a href="#L-93">93</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="sd">"""Firehose delivery stream: Kinesis -&gt; S3 (GZIP), all on LocalStack.</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="sd">Usage:  .venv\\Scripts\\python.exe -m src.streaming.firehose.delivery setup | status | put-direct</span>
+<a id="L-4" name="L-4"></a><span class="sd">"""</span>
+<a id="L-5" name="L-5"></a><span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<a id="L-6" name="L-6"></a><span class="kn">import</span><span class="w"> </span><span class="nn">gzip</span>
+<a id="L-7" name="L-7"></a><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<a id="L-8" name="L-8"></a>
+<a id="L-9" name="L-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.streaming.localstack</span><span class="w"> </span><span class="kn">import</span> <span class="n">REGION</span><span class="p">,</span> <span class="n">client</span>
+<a id="L-10" name="L-10"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.streaming.kinesis.producer</span><span class="w"> </span><span class="kn">import</span> <span class="n">STREAM</span><span class="p">,</span> <span class="n">ensure_stream</span>
+<a id="L-11" name="L-11"></a>
+<a id="L-12" name="L-12"></a><span class="n">BUCKET</span> <span class="o">=</span> <span class="s2">"retailflow-local-firehose"</span>
+<a id="L-13" name="L-13"></a><span class="n">DELIVERY_STREAM</span> <span class="o">=</span> <span class="s2">"retailflow-clickstream-to-s3"</span>
+<a id="L-14" name="L-14"></a><span class="n">ACCOUNT</span> <span class="o">=</span> <span class="s2">"000000000000"</span>  <span class="c1"># LocalStack's fixed account; the role is not enforced locally</span>
+<a id="L-15" name="L-15"></a>
+<a id="L-16" name="L-16"></a>
+<a id="L-17" name="L-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="n">buffer_seconds</span><span class="p">,</span> <span class="n">buffer_mb</span><span class="p">):</span>
+<a id="L-18" name="L-18"></a>    <span class="n">s3</span> <span class="o">=</span> <span class="n">client</span><span class="p">(</span><span class="s2">"s3"</span><span class="p">)</span>
+<a id="L-19" name="L-19"></a>    <span class="k">if</span> <span class="n">BUCKET</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="n">b</span><span class="p">[</span><span class="s2">"Name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">s3</span><span class="o">.</span><span class="n">list_buckets</span><span class="p">()[</span><span class="s2">"Buckets"</span><span class="p">]]:</span>
+<a id="L-20" name="L-20"></a>        <span class="n">s3</span><span class="o">.</span><span class="n">create_bucket</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="n">BUCKET</span><span class="p">,</span> <span class="n">CreateBucketConfiguration</span><span class="o">=</span><span class="p">{</span><span class="s2">"LocationConstraint"</span><span class="p">:</span> <span class="n">REGION</span><span class="p">})</span>
+<a id="L-21" name="L-21"></a>
+<a id="L-22" name="L-22"></a>    <span class="n">kinesis</span> <span class="o">=</span> <span class="n">client</span><span class="p">(</span><span class="s2">"kinesis"</span><span class="p">)</span>
+<a id="L-23" name="L-23"></a>    <span class="n">ensure_stream</span><span class="p">(</span><span class="n">kinesis</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<a id="L-24" name="L-24"></a>    <span class="n">stream_arn</span> <span class="o">=</span> <span class="n">kinesis</span><span class="o">.</span><span class="n">describe_stream_summary</span><span class="p">(</span><span class="n">StreamName</span><span class="o">=</span><span class="n">STREAM</span><span class="p">)[</span><span class="s2">"StreamDescriptionSummary"</span><span class="p">][</span><span class="s2">"StreamARN"</span><span class="p">]</span>
+<a id="L-25" name="L-25"></a>
+<a id="L-26" name="L-26"></a>    <span class="n">firehose</span> <span class="o">=</span> <span class="n">client</span><span class="p">(</span><span class="s2">"firehose"</span><span class="p">)</span>
+<a id="L-27" name="L-27"></a>    <span class="k">if</span> <span class="n">DELIVERY_STREAM</span> <span class="ow">in</span> <span class="n">firehose</span><span class="o">.</span><span class="n">list_delivery_streams</span><span class="p">()[</span><span class="s2">"DeliveryStreamNames"</span><span class="p">]:</span>
+<a id="L-28" name="L-28"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">DELIVERY_STREAM</span><span class="si">}</span><span class="s2"> already exists"</span><span class="p">)</span>
+<a id="L-29" name="L-29"></a>        <span class="k">return</span>
+<a id="L-30" name="L-30"></a>    <span class="n">role_arn</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"arn:aws:iam::</span><span class="si">{</span><span class="n">ACCOUNT</span><span class="si">}</span><span class="s2">:role/retailflow-firehose-role"</span>
+<a id="L-31" name="L-31"></a>    <span class="n">firehose</span><span class="o">.</span><span class="n">create_delivery_stream</span><span class="p">(</span>
+<a id="L-32" name="L-32"></a>        <span class="n">DeliveryStreamName</span><span class="o">=</span><span class="n">DELIVERY_STREAM</span><span class="p">,</span>
+<a id="L-33" name="L-33"></a>        <span class="n">DeliveryStreamType</span><span class="o">=</span><span class="s2">"KinesisStreamAsSource"</span><span class="p">,</span>
+<a id="L-34" name="L-34"></a>        <span class="n">KinesisStreamSourceConfiguration</span><span class="o">=</span><span class="p">{</span><span class="s2">"KinesisStreamARN"</span><span class="p">:</span> <span class="n">stream_arn</span><span class="p">,</span> <span class="s2">"RoleARN"</span><span class="p">:</span> <span class="n">role_arn</span><span class="p">},</span>
+<a id="L-35" name="L-35"></a>        <span class="n">ExtendedS3DestinationConfiguration</span><span class="o">=</span><span class="p">{</span>
+<a id="L-36" name="L-36"></a>            <span class="s2">"RoleARN"</span><span class="p">:</span> <span class="n">role_arn</span><span class="p">,</span>
+<a id="L-37" name="L-37"></a>            <span class="s2">"BucketARN"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"arn:aws:s3:::</span><span class="si">{</span><span class="n">BUCKET</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+<a id="L-38" name="L-38"></a>            <span class="s2">"Prefix"</span><span class="p">:</span> <span class="s2">"clickstream/"</span><span class="p">,</span>
+<a id="L-39" name="L-39"></a>            <span class="s2">"ErrorOutputPrefix"</span><span class="p">:</span> <span class="s2">"errors/"</span><span class="p">,</span>
+<a id="L-40" name="L-40"></a>            <span class="s2">"BufferingHints"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"IntervalInSeconds"</span><span class="p">:</span> <span class="n">buffer_seconds</span><span class="p">,</span> <span class="s2">"SizeInMBs"</span><span class="p">:</span> <span class="n">buffer_mb</span><span class="p">},</span>
+<a id="L-41" name="L-41"></a>            <span class="s2">"CompressionFormat"</span><span class="p">:</span> <span class="s2">"GZIP"</span><span class="p">,</span>
+<a id="L-42" name="L-42"></a>        <span class="p">},</span>
+<a id="L-43" name="L-43"></a>    <span class="p">)</span>
+<a id="L-44" name="L-44"></a>    <span class="nb">print</span><span class="p">(</span>
+<a id="L-45" name="L-45"></a>        <span class="sa">f</span><span class="s2">"created </span><span class="si">{</span><span class="n">DELIVERY_STREAM</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">STREAM</span><span class="si">}</span><span class="s2"> -&gt; s3://</span><span class="si">{</span><span class="n">BUCKET</span><span class="si">}</span><span class="s2">/clickstream/ "</span>
+<a id="L-46" name="L-46"></a>        <span class="sa">f</span><span class="s2">"(buffer </span><span class="si">{</span><span class="n">buffer_seconds</span><span class="si">}</span><span class="s2">s or </span><span class="si">{</span><span class="n">buffer_mb</span><span class="si">}</span><span class="s2"> MB)"</span>
+<a id="L-47" name="L-47"></a>    <span class="p">)</span>
+<a id="L-48" name="L-48"></a>
+<a id="L-49" name="L-49"></a>
+<a id="L-50" name="L-50"></a><span class="k">def</span><span class="w"> </span><span class="nf">status</span><span class="p">():</span>
+<a id="L-51" name="L-51"></a>    <span class="n">s3</span> <span class="o">=</span> <span class="n">client</span><span class="p">(</span><span class="s2">"s3"</span><span class="p">)</span>
+<a id="L-52" name="L-52"></a>    <span class="n">objects</span> <span class="o">=</span> <span class="n">s3</span><span class="o">.</span><span class="n">list_objects_v2</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="n">BUCKET</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Contents"</span><span class="p">,</span> <span class="p">[])</span>
+<a id="L-53" name="L-53"></a>    <span class="n">total_records</span> <span class="o">=</span> <span class="mi">0</span>
+<a id="L-54" name="L-54"></a>    <span class="k">for</span> <span class="n">obj</span> <span class="ow">in</span> <span class="n">objects</span><span class="p">:</span>
+<a id="L-55" name="L-55"></a>        <span class="n">body</span> <span class="o">=</span> <span class="n">s3</span><span class="o">.</span><span class="n">get_object</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="n">BUCKET</span><span class="p">,</span> <span class="n">Key</span><span class="o">=</span><span class="n">obj</span><span class="p">[</span><span class="s2">"Key"</span><span class="p">])[</span><span class="s2">"Body"</span><span class="p">]</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+<a id="L-56" name="L-56"></a>        <span class="k">if</span> <span class="n">obj</span><span class="p">[</span><span class="s2">"Key"</span><span class="p">]</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".gz"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">body</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x1f\x8b</span><span class="s2">"</span><span class="p">:</span>
+<a id="L-57" name="L-57"></a>            <span class="n">body</span> <span class="o">=</span> <span class="n">gzip</span><span class="o">.</span><span class="n">decompress</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+<a id="L-58" name="L-58"></a>        <span class="n">text</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="L-59" name="L-59"></a>        <span class="c1"># Firehose concatenates records with no delimiter, so count the object boundaries.</span>
+<a id="L-60" name="L-60"></a>        <span class="n">records</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"}{"</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">else</span> <span class="mi">0</span>
+<a id="L-61" name="L-61"></a>        <span class="n">total_records</span> <span class="o">+=</span> <span class="n">records</span>
+<a id="L-62" name="L-62"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">obj</span><span class="p">[</span><span class="s1">'Key'</span><span class="p">]</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">obj</span><span class="p">[</span><span class="s1">'Size'</span><span class="p">]</span><span class="si">}</span><span class="s2"> bytes  ~</span><span class="si">{</span><span class="n">records</span><span class="si">}</span><span class="s2"> records"</span><span class="p">)</span>
+<a id="L-63" name="L-63"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"objects=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">objects</span><span class="p">)</span><span class="si">}</span><span class="s2"> records~</span><span class="si">{</span><span class="n">total_records</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="L-64" name="L-64"></a>
+<a id="L-65" name="L-65"></a>
+<a id="L-66" name="L-66"></a><span class="k">def</span><span class="w"> </span><span class="nf">put_direct</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
+<a id="L-67" name="L-67"></a>    <span class="n">firehose</span> <span class="o">=</span> <span class="n">client</span><span class="p">(</span><span class="s2">"firehose"</span><span class="p">)</span>
+<a id="L-68" name="L-68"></a>    <span class="n">batch</span> <span class="o">=</span> <span class="p">[</span>
+<a id="L-69" name="L-69"></a>        <span class="p">{</span><span class="s2">"Data"</span><span class="p">:</span> <span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"event_id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"direct-</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"event_type"</span><span class="p">:</span> <span class="s2">"page_view"</span><span class="p">})</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)}</span>
+<a id="L-70" name="L-70"></a>        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+<a id="L-71" name="L-71"></a>    <span class="p">]</span>
+<a id="L-72" name="L-72"></a>    <span class="n">resp</span> <span class="o">=</span> <span class="n">firehose</span><span class="o">.</span><span class="n">put_record_batch</span><span class="p">(</span><span class="n">DeliveryStreamName</span><span class="o">=</span><span class="n">DELIVERY_STREAM</span><span class="p">,</span> <span class="n">Records</span><span class="o">=</span><span class="n">batch</span><span class="p">)</span>
+<a id="L-73" name="L-73"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"put_record_batch failed=</span><span class="si">{</span><span class="n">resp</span><span class="p">[</span><span class="s1">'FailedPutCount'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="L-74" name="L-74"></a>
+<a id="L-75" name="L-75"></a>
+<a id="L-76" name="L-76"></a><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+<a id="L-77" name="L-77"></a>    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">()</span>
+<a id="L-78" name="L-78"></a>    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"action"</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"setup"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"put-direct"</span><span class="p">])</span>
+<a id="L-79" name="L-79"></a>    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--buffer-seconds"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+<a id="L-80" name="L-80"></a>    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--buffer-mb"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<a id="L-81" name="L-81"></a>    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--count"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<a id="L-82" name="L-82"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+<a id="L-83" name="L-83"></a>
+<a id="L-84" name="L-84"></a>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">action</span> <span class="o">==</span> <span class="s2">"setup"</span><span class="p">:</span>
+<a id="L-85" name="L-85"></a>        <span class="n">setup</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">buffer_seconds</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">buffer_mb</span><span class="p">)</span>
+<a id="L-86" name="L-86"></a>    <span class="k">elif</span> <span class="n">args</span><span class="o">.</span><span class="n">action</span> <span class="o">==</span> <span class="s2">"status"</span><span class="p">:</span>
+<a id="L-87" name="L-87"></a>        <span class="n">status</span><span class="p">()</span>
+<a id="L-88" name="L-88"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="L-89" name="L-89"></a>        <span class="n">put_direct</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">count</span><span class="p">)</span>
+<a id="L-90" name="L-90"></a>
+<a id="L-91" name="L-91"></a>
+<a id="L-92" name="L-92"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="L-93" name="L-93"></a>    <span class="n">main</span><span class="p">()</span>
+</code></pre></div></td></tr></table></div>
+</div>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../../assets/tree.js"></script>
+<script src="../../../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 4 · Databases &amp; ingestion · RetailFlow</title>
+<meta name="description" content="RDS PostgreSQL with a managed secret, an incremental Glue JDBC extract through VPC endpoints, and a single-table DynamoDB cart model with Streams and TTL.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html" aria-current="page">Labs</a>
+      <a href="../code/index.html">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>All labs and sections</summary>
+  <nav aria-label="Labs">
+    <h4>Labs</h4>
+    <ol class="lab-list"><li><a href="lab-00.html"><span class="n">0</span><span class="t">Guardrails</span><span class="dot done"></span></a></li><li><a href="lab-01.html"><span class="n">1</span><span class="t">S3 data lake</span><span class="dot done"></span></a></li><li><a href="lab-02.html"><span class="n">2</span><span class="t">Glue Catalog + Athena</span><span class="dot done"></span></a></li><li><a href="lab-03.html"><span class="n">3</span><span class="t">Batch ETL</span><span class="dot done"></span></a></li><li><a href="lab-04.html" aria-current="page"><span class="n">4</span><span class="t">Databases &amp; ingestion</span><span class="dot wip"></span></a></li><li><a href="lab-05.html"><span class="n">5</span><span class="t">Streaming</span><span class="dot built"></span></a></li><li><a href="lab-06.html"><span class="n">6</span><span class="t">Warehouse &amp; lakehouse</span><span class="dot built"></span></a></li><li><a href="lab-07.html"><span class="n">7</span><span class="t">Orchestration</span><span class="dot built"></span></a></li><li><a href="lab-08.html"><span class="n">8</span><span class="t">Security &amp; governance</span><span class="dot built"></span></a></li><li><a href="lab-09.html"><span class="n">9</span><span class="t">Monitoring &amp; troubleshooting</span><span class="dot built"></span></a></li><li><a href="lab-10.html"><span class="n">10</span><span class="t">IaC, CI/CD &amp; BI</span><span class="dot built"></span></a></li><li><a href="lab-11.html"><span class="n">11</span><span class="t">Capstone</span><span class="dot built"></span></a></li></ol>
+    <h4>On this page</h4>
+    <ul class="toc"><li><a href="#files">Files</a></li><li><a href="#scenario">Scenario</a></li><li><a href="#architecture-youll-build">Architecture you&#x27;ll build</a></li><li><a href="#-cost-rules-for-this-lab-read-first">⚠️ Cost rules for this lab (read first)</a></li><li><a href="#task-1--rds-postgresql--load-the-orders">Task 1 — RDS PostgreSQL + load the orders</a></li><li><a href="#task-2--incremental-jdbc-extract-with-glue">Task 2 — Incremental JDBC extract with Glue</a></li><li><a href="#task-3--dynamodb-carts--change-stream">Task 3 — DynamoDB carts + change stream</a></li><li><a href="#task-4--dynamodb-export--athena">Task 4 — DynamoDB export → Athena</a></li><li><a href="#task-5--exam-notes">Task 5 — Exam notes</a></li><li><a href="#self-check">Self-check</a></li><li><a href="#cleanup">Cleanup</a></li></ul>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span><a href="../index.html#labs">Labs</a><span>/</span>Lab 4</nav>
+  <header class="lab-head">
+    <div class="lab-top"><span class="lab-num big">4</span><span class="badge wip">In progress</span></div>
+    <h1>Lab 4 — Databases &amp; Ingestion: RDS, Glue JDBC, DynamoDB</h1>
+    <p class="lead">RDS PostgreSQL with a managed secret, an incremental Glue JDBC extract through VPC endpoints, and a single-table DynamoDB cart model with Streams and TTL.</p>
+    <div class="chips"><span class="chip">RDS</span><span class="chip">Glue JDBC</span><span class="chip">VPC endpoints</span><span class="chip">DynamoDB</span><span class="chip local">DMS → Glue JDBC</span></div>
+  </header>
+  <section class="files-card" id="files">
+    <div class="files-head"><h2>Files</h2><a href="../code/labs/phase-04-databases-ingestion/README.md.html">Brief source</a></div>
+    <div class="file-group"><a class="folder" href="../code/index.html#infrastructure/cloudformation/">infrastructure/cloudformation/</a><ul><li><a href="../code/infrastructure/cloudformation/04-databases.yaml.html"><span class="ext">YAML</span>04-databases.yaml</a></li><li><a href="../code/infrastructure/cloudformation/04-dynamodb.yaml.html"><span class="ext">YAML</span>04-dynamodb.yaml</a></li><li><a href="../code/infrastructure/cloudformation/04-endpoints.yaml.html"><span class="ext">YAML</span>04-endpoints.yaml</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/setup/">scripts/setup/</a><ul><li><a href="../code/scripts/setup/deploy-phase04.ps1.html"><span class="ext">PowerShell</span>deploy-phase04.ps1</a></li><li><a href="../code/scripts/setup/deploy-phase04-dynamodb.ps1.html"><span class="ext">PowerShell</span>deploy-phase04-dynamodb.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/teardown/">scripts/teardown/</a><ul><li><a href="../code/scripts/teardown/teardown-phase04.ps1.html"><span class="ext">PowerShell</span>teardown-phase04.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/ingest/">scripts/ingest/</a><ul><li><a href="../code/scripts/ingest/load_rds.py.html"><span class="ext">Python</span>load_rds.py</a></li><li><a href="../code/scripts/ingest/simulate_changes.py.html"><span class="ext">Python</span>simulate_changes.py</a></li><li><a href="../code/scripts/ingest/cart_activity.py.html"><span class="ext">Python</span>cart_activity.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/ingestion/glue_jobs/rds_incremental/">src/ingestion/glue_jobs/rds_incremental/</a><ul><li><a href="../code/src/ingestion/glue_jobs/rds_incremental/rds_incremental.py.html"><span class="ext">Python</span>rds_incremental.py</a></li></ul></div>
+  </section>
+  <article class="prose">
+<p><strong>Domain focus:</strong> Data Ingestion &amp; Transformation (34%) · Data Store Management (26%)
+<strong>Time:</strong> 10–14 hours (two weeks) · <strong>Cost:</strong> about $3–6 of credits <em>if you follow the cost rules below</em> (more if RDS or the VPC endpoints run for days)
+<strong>Prerequisites:</strong> Lab 3 done, <code>config/project.env</code> loaded, <code>aws login</code> active</p>
+<h2 id="scenario">Scenario</h2>
+<p>RetailFlow's web shop runs on an <strong>operational database</strong> (PostgreSQL on RDS) and keeps shopping carts in
+<strong>DynamoDB</strong>. The data lake must ingest both <strong>without full reloads</strong>:</p>
+<ul>
+<li>Orders change after they're placed (status, <code>updated_at</code>). Pull only what changed since the last run: a
+watermark-based &quot;CDC-lite&quot; with Glue JDBC.</li>
+<li>Carts change constantly. Capture every change as an event with DynamoDB Streams → Lambda → S3.</li>
+<li>Analysts want a consistent snapshot of carts without hurting the live table: DynamoDB <strong>export to S3</strong> → Athena.</li>
+</ul>
+<p>DMS is the exam's answer for real log-based CDC, but the Free plan blocks it. You build the watermark version and
+learn exactly what it misses, which is the comparison the exam asks about.</p>
+<h3 id="lessons-from-labs-13-that-apply-here">Lessons from Labs 1–3 that apply here</h3>
+<ul>
+<li><strong>No hard-coded account IDs or bucket names</strong> in code or templates (<code>!Sub</code>, job arguments, <code>project.env</code>).</li>
+<li><strong>Deploy scripts are re-runnable</strong> (<code>cloudformation deploy</code>) and check <code>$LASTEXITCODE</code> after every AWS call.</li>
+<li><strong>Reconcile</strong> every load: rows in = rows out + rows rejected, with the numbers in your notes.</li>
+<li>In your notes, <strong>answer from facts</strong>, not guesses. If you can check it, check it.</li>
+</ul>
+<h2 id="architecture-youll-build">Architecture you'll build</h2>
+<pre class="hl"><code>laptop ──load_rds.py──►  RDS PostgreSQL  shop.orders  (db.t4g.micro, password managed by RDS in Secrets Manager)
+                              │  JDBC (inside the default VPC: Glue connection + security groups + VPC endpoints)
+                              ▼
+               Glue job retailflow-rds-incremental  (bookmark on updated_at)
+                              ▼
+               s3://&lt;raw&gt;/rds/orders/ingest_date=…/   →  retailflow_raw.rds_orders
+
+cart_activity.py ──►  DynamoDB carts (on-demand, GSI, TTL) ──Streams──► Lambda retailflow-cart-cdc ──► s3://&lt;raw&gt;/cdc/carts/dt=…/
+                              │                                              └─ failures ─► SQS DLQ
+                              └── export to S3 (PITR) ──► s3://&lt;raw&gt;/exports/carts/ ──► Athena retailflow_raw.carts_export
+</code></pre>
+<h2 id="-cost-rules-for-this-lab-read-first">⚠️ Cost rules for this lab (read first)</h2>
+<p>Lab 4 is the first lab with resources that <strong>cost money while idle</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Idle cost (approx.)</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RDS <code>db.t4g.micro</code></td>
+<td>instance-hours + 20 GB storage + public IPv4</td>
+<td><strong>Stop it</strong> after each session (it auto-restarts after 7 days!). Delete it when the lab is done.</td>
+</tr>
+<tr>
+<td>VPC <strong>interface</strong> endpoints</td>
+<td>per endpoint, per AZ, per hour</td>
+<td>Put them in their <strong>own stack</strong> and delete that stack after each JDBC session. Use <strong>one subnet</strong> so each endpoint has one ENI.</td>
+</tr>
+<tr>
+<td>RDS-managed secret</td>
+<td>$0.40/month, prorated</td>
+<td>Deleted with the instance.</td>
+</tr>
+<tr>
+<td>S3 <strong>gateway</strong> endpoint</td>
+<td>free</td>
+<td>Can stay.</td>
+</tr>
+<tr>
+<td>DynamoDB on-demand, Lambda, SQS, PITR</td>
+<td>cents at this scale</td>
+<td>Fine. Delete when the lab is done.</td>
+</tr>
+<tr>
+<td>NAT gateway</td>
+<td>~$32/month</td>
+<td><strong>Never.</strong> You don't need one (see Task 2).</td>
+</tr>
+</tbody>
+</table>
+<p>Run <a class="file-ref" href="../code/scripts/utils/check-costs.ps1.html"><code>scripts\utils\check-costs.ps1</code></a> at the start and end of every session.</p>
+<hr />
+<h2 id="task-1--rds-postgresql--load-the-orders">Task 1 — RDS PostgreSQL + load the orders</h2>
+<p><strong><a class="file-ref" href="../code/infrastructure/cloudformation/04-databases.yaml.html"><code>infrastructure/cloudformation/04-databases.yaml</code></a></strong> → stack <strong><code>retailflow-04-databases</code></strong>, deployed by a re-runnable
+<strong><a class="file-ref" href="../code/scripts/setup/deploy-phase04.ps1.html"><code>scripts/setup/deploy-phase04.ps1</code></a></strong>.</p>
+<p><strong>RDS instance</strong> <code>retailflow-shop-db</code> in the <strong>default VPC</strong>:</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> PostgreSQL 16, <code>db.t4g.micro</code>, 20 GB <code>gp3</code>, <strong>single-AZ</strong>, <code>StorageEncrypted: true</code>, Performance Insights and Enhanced Monitoring <strong>off</strong></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>ManageMasterUserPassword: true</code>, so RDS creates and stores the password in <strong>Secrets Manager</strong>. No password in the template, the scripts or <code>project.env</code>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>PubliclyAccessible: true</code> <strong>only</strong> so your laptop can load data. The security group allows 5432 from <strong>your IP only</strong> (a <code>MyIpCidr</code> parameter; keep the value in <code>config/project.env</code>, which is git-ignored) and from the Glue security group. <strong>Never <code>0.0.0.0/0</code>.</strong></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>DeletionPolicy: Delete</code> (a lab choice: no final-snapshot cost). Write one sentence in your notes on what production would use and why.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>BackupRetentionPeriod: 1</code>, <code>DeletionProtection: false</code></li>
+</ul>
+<p><strong>Schema and load:</strong> <strong><a class="file-ref" href="../code/scripts/ingest/load_rds.py.html"><code>scripts/ingest/load_rds.py</code></a></strong> (Python, <code>psycopg[binary]</code> in the venv) that:</p>
+<ol>
+<li>Reads the secret (boto3 <code>secretsmanager</code>), then connects. The secret ARN comes from the stack outputs, not a literal.</li>
+<li>Creates <code>shop.orders</code> with <strong>real constraints</strong>: <code>order_id</code> primary key, <code>order_ts timestamp NOT NULL</code>,
+<code>order_total numeric(12,2)</code>, <code>status text</code>, <code>updated_at timestamp NOT NULL</code>, plus an <strong>index on <code>updated_at</code></strong>
+(Task 2 queries on it; explain why the index matters).</li>
+<li>Loads <code>data/sample/orders/**.csv</code>. An OLTP table <strong>rejects</strong> what the lake accepted: duplicate <code>order_id</code>s and
+unparseable timestamps. Decide how to handle them (e.g. <code>ON CONFLICT … DO NOTHING</code>, skip and count) and print a reconciliation:
+<code>read = inserted + duplicates rejected + bad timestamps rejected</code>. Compare those numbers with <code>_manifest.json</code>.</li>
+<li>Is <strong>re-runnable</strong>: running it twice must not double the data or crash.</li>
+</ol>
+<p><strong><a class="file-ref" href="../code/scripts/teardown/teardown-phase04.ps1.html"><code>scripts/teardown/teardown-phase04.ps1</code></a></strong>: stops or deletes everything that costs money while idle (endpoints stack, RDS).
+Use flags or two modes (&quot;stop for today&quot; vs &quot;delete when the lab is done&quot;).</p>
+<h2 id="task-2--incremental-jdbc-extract-with-glue">Task 2 — Incremental JDBC extract with Glue</h2>
+<p>Glue workers run <strong>inside your VPC</strong> when a job uses a connection. They get <strong>private IPs only</strong>, so with no NAT gateway they
+reach AWS services only through <strong>VPC endpoints</strong>.</p>
+<p><strong>Networking</strong> (in <a class="file-ref" href="../code/infrastructure/cloudformation/04-databases.yaml.html"><code>04-databases.yaml</code></a>, except the interface endpoints):</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> A Glue security group with a <strong>self-referencing inbound rule</strong> (all TCP from itself). Find out <em>why</em> Glue needs it.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> An <strong>S3 gateway endpoint</strong> on the default VPC's route table (free).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong><a class="file-ref" href="../code/infrastructure/cloudformation/04-endpoints.yaml.html"><code>infrastructure/cloudformation/04-endpoints.yaml</code></a></strong> → stack <strong><code>retailflow-04-endpoints</code></strong>: the <strong>interface</strong> endpoints
+the job needs to call AWS APIs from inside the VPC (with private DNS). At minimum the job must read the secret.
+The Glue docs also mention STS and Glue endpoints. <strong>Work out which ones you actually need from the job's error messages</strong>,
+and write the troubleshooting path in your notes. Deploy this stack only for JDBC sessions; delete it afterwards.</li>
+</ul>
+<p><strong>Glue connection</strong> <code>retailflow-shop-jdbc</code> (<code>AWS::Glue::Connection</code>, type <code>JDBC</code>):</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> URL <code>jdbc:postgresql://&lt;endpoint&gt;:5432/&lt;db&gt;</code> built with <code>!GetAtt</code>/<code>!Sub</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Credentials via <strong><code>SECRET_ID</code></strong> → the RDS-managed secret. <strong>No username or password in connection properties.</strong></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>PhysicalConnectionRequirements</code>: one subnet + its AZ + the Glue security group</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> &quot;Test connection&quot; succeeds (console). Screenshot not needed; the job runs are the proof.</li>
+</ul>
+<p><strong>IAM role</strong> <code>retailflow-glue-jdbc-role</code> (new, least privilege): <code>AWSGlueServiceRole</code> + <code>secretsmanager:GetSecretValue</code>
+on <strong>that one secret</strong> + read the scripts bucket + write <strong>only</strong> <code>s3://&lt;raw&gt;/rds/*</code>.</p>
+<p><strong>Glue job</strong> <code>retailflow-rds-incremental</code>, script <strong><a class="file-ref" href="../code/src/ingestion/glue_jobs/rds_incremental/rds_incremental.py.html"><code>src/ingestion/glue_jobs/rds_incremental/rds_incremental.py</code></a></strong>:</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Glue 5.0, G.1X × 2, <code>Timeout</code> ≤ 15, <code>MaxRetries: 0</code>, <code>Connections: [retailflow-shop-jdbc]</code>, bookmarks <strong>enabled</strong></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Reads <code>shop.orders</code> through the connection with <strong>job bookmark keys</strong>: <code>jobBookmarkKeys: [&quot;updated_at&quot;]</code>,
+<code>jobBookmarkKeysSortOrder: &quot;asc&quot;</code> (and a <code>transformation_ctx</code>!)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Writes Parquet to <code>s3://&lt;raw&gt;/rds/orders/</code> partitioned by <strong><code>ingest_date</code></strong> (the run date) and registers
+<strong><code>retailflow_raw.rds_orders</code></strong> from the job</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Parallel read: set <code>hashfield</code>/<code>hashpartitions</code> (or explain in notes why you didn't)</li>
+</ul>
+<p><strong>Prove the watermark works:</strong></p>
+<ol>
+<li><strong>Run 1</strong>: full extract. Rows should equal Task 1's <code>inserted</code>.</li>
+<li><strong><a class="file-ref" href="../code/scripts/ingest/simulate_changes.py.html"><code>scripts/ingest/simulate_changes.py</code></a></strong>: in one transaction, <strong>update</strong> 200 orders (<code>status</code>, <code>updated_at = now()</code>),
+<strong>insert</strong> 100 new orders (use IDs above the current max), and <strong>delete</strong> 20 orders. Print exactly which IDs it touched.</li>
+<li><strong>Run 2</strong>: must extract <strong>only the changed rows</strong>. Which count do you expect, and do you get it?</li>
+<li>In your notes: run 1 vs run 2 counts, and <strong>what happened to the 20 deleted orders</strong> in the lake. Explain why, and name two
+ways to capture deletes (one with a schema change, one without).</li>
+</ol>
+<blockquote>
+<p>Watch out: a timestamp bookmark key with low precision, or rows committed late with an older <code>updated_at</code>, can be skipped.
+Note one scenario where the watermark misses an update.</p>
+</blockquote>
+<h2 id="task-3--dynamodb-carts--change-stream">Task 3 — DynamoDB carts + change stream</h2>
+<p><strong><a class="file-ref" href="../code/infrastructure/cloudformation/04-dynamodb.yaml.html"><code>infrastructure/cloudformation/04-dynamodb.yaml</code></a></strong> → stack <strong><code>retailflow-04-dynamodb</code></strong>.</p>
+<p><strong>Table <code>retailflow-carts</code>.</strong> Design the keys for these <strong>access patterns</strong>, with <strong>no <code>Scan</code></strong> for any of them:</p>
+<ol>
+<li>Get every item in one customer's open cart.</li>
+<li>Add, change the quantity of, or remove one product in a cart.</li>
+<li>List all <strong>abandoned</strong> carts (status <code>OPEN</code>, not touched for 24 h) across all customers, newest first.</li>
+<li>Abandoned carts disappear on their own 7 days after the last change.</li>
+</ol>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>BillingMode: PAY_PER_REQUEST</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Partition and sort key that serve patterns 1–2. Write in your notes <strong>why</strong> your partition key won't create a hot partition.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> A <strong>GSI</strong> for pattern 3. Hint: look up <strong>sparse indexes</strong>: an item only appears in a GSI if it has the index key attributes.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>TTL</strong> on an attribute for pattern 4 (epoch seconds)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Streams</strong> with <code>NEW_AND_OLD_IMAGES</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> PITR enabled (needed for Task 4)</li>
+</ul>
+<p><strong><a class="file-ref" href="../code/scripts/ingest/cart_activity.py.html"><code>scripts/ingest/cart_activity.py</code></a></strong> (boto3): simulates about 300 cart operations for about 50 customers: add items,
+change quantities, remove items, check out (status change), and abandon carts. Use <strong><code>batch_writer</code></strong> for the initial load and
+at least one <strong>conditional write</strong> (e.g. &quot;change quantity only if the cart is still <code>OPEN</code>&quot;). Catch
+<code>ConditionalCheckFailedException</code> and count it.</p>
+<p><strong>Lambda <code>retailflow-cart-cdc</code></strong> (Python 3.12), code in <strong><code>src/ingestion/lambda/cart_cdc/handler.py</code></strong>:</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Converts each stream record to one JSON line: <code>event_name</code> (INSERT/MODIFY/REMOVE), keys, <strong>plain</strong> old/new images
+(use boto3's <code>TypeDeserializer</code>, no <code>{&quot;S&quot;: …}</code> wrappers in the lake), <code>approximate_creation_time</code>, <code>sequence_number</code>,
+and <code>is_ttl_delete</code> (find out how a TTL delete looks different in the stream)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Writes <strong>one object per batch</strong> to <code>s3://&lt;raw&gt;/cdc/carts/dt=YYYY-MM-DD/</code>. Make the key <strong>deterministic</strong> (e.g. from the
+first sequence number), so a retried batch overwrites instead of duplicating. Explain why that matters.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Event source mapping:</strong> batch size ≤ 100, <code>MaximumBatchingWindowInSeconds</code> &gt; 0, <code>BisectBatchOnFunctionError: true</code>,
+<code>MaximumRetryAttempts</code> ≤ 3, <code>FunctionResponseTypes: [ReportBatchItemFailures]</code>, an <strong>on-failure destination</strong> SQS queue
+<code>retailflow-cart-cdc-dlq</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Least-privilege role: stream read, <code>s3:PutObject</code> on <code>cdc/carts/*</code> only, <code>sqs:SendMessage</code> on the DLQ only. Log retention 7 days.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong><code>tests/unit/test_cart_cdc.py</code></strong>: at least <strong>3</strong> pytest tests of the record→JSON conversion using hand-made stream
+events (no AWS calls): INSERT, MODIFY, and a TTL REMOVE. Run with <code>.\.venv\Scripts\python.exe -m pytest tests/unit/test_cart_cdc.py -q</code>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Packaging: zip the handler to <code>s3://&lt;scripts&gt;/lambda/cart_cdc.zip</code> from your deploy script (the template points <code>Code</code> at it).</li>
+</ul>
+<p><strong>Reconcile:</strong> number of operations your script performed vs number of change records in S3. Explain any difference
+(conditional failures? no-op updates?).</p>
+<h2 id="task-4--dynamodb-export--athena">Task 4 — DynamoDB export → Athena</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Export the table with <strong>export to S3</strong> (<code>aws dynamodb export-table-to-point-in-time</code>, format <code>DYNAMODB_JSON</code>) to
+<code>s3://&lt;raw&gt;/exports/carts/</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Athena table <strong><code>retailflow_raw.carts_export</code></strong> over the export's data files (find which folder holds them, and what one
+line looks like), and a query that answers: <strong>how many carts are <code>OPEN</code>, and the top 5 products by quantity in open carts?</strong></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Notes: export to S3 vs <code>Scan</code> vs the Glue DynamoDB connector. Which one consumes table capacity, and why does that matter for a live table?</li>
+</ul>
+<h2 id="task-5--exam-notes">Task 5 — Exam notes</h2>
+<p><strong><code>docs/service-notes/databases-ingestion.md</code></strong> (your reconciliations and run counts also go here). Answer:</p>
+<ol>
+<li>RDS vs Aurora vs Aurora Serverless v2. <strong>Multi-AZ vs read replicas</strong>: which gives HA, which gives read scaling, and is either a backup?</li>
+<li>Secrets Manager vs SSM Parameter Store; secret rotation; the RDS-managed master password you used.</li>
+<li>Glue JDBC networking: the self-referencing SG, the S3 gateway endpoint, why no NAT, which interface endpoints you needed and <strong>how you found out</strong>.</li>
+<li>JDBC job bookmarks: how <code>jobBookmarkKeys</code> works, its rules (monotonic key, sort order), and what it can't see.</li>
+<li>Parallel JDBC reads: Glue <code>hashfield</code>/<code>hashexpression</code>/<code>hashpartitions</code> vs Spark <code>partitionColumn</code>/<code>lowerBound</code>/<code>upperBound</code>/<code>numPartitions</code>; pushing filters to the database (<code>sampleQuery</code>, <code>filterPredicate</code>).</li>
+<li>Watermark CDC vs <strong>log-based CDC</strong> (PostgreSQL logical replication / WAL, MySQL binlog). Why deletes need log-based CDC or soft deletes.</li>
+<li><strong>DMS theory</strong> (blocked on the Free plan): replication instance vs DMS Serverless, source/target endpoints, full load vs CDC vs full load + CDC, table mappings (selection and transformation rules), LOB modes, data validation, <strong>SCT</strong> for heterogeneous migrations, S3 as a target (Parquet, the <code>Op</code> column on CDC files).</li>
+<li>DynamoDB capacity: on-demand vs provisioned + auto scaling; <strong>RCU/WCU math</strong> (4 KB reads, strongly vs eventually consistent, 1 KB writes, transactional ×2); hot partitions, adaptive capacity, write sharding.</li>
+<li><strong>GSI vs LSI</strong>: when each can be created, consistency, own capacity, the 10 GB item-collection limit; sparse indexes.</li>
+<li><strong>DynamoDB Streams vs Kinesis Data Streams for DynamoDB</strong>: retention, consumers, ordering, duplicates. The Lambda event source mapping settings you used and what each one protects against.</li>
+<li>TTL: how fast deletes happen, how they appear in the stream, cost.</li>
+<li>Other ingestion services, <strong>one scenario each</strong>: AppFlow, DataSync, Transfer Family, Snowball/Snowcone, Aurora/RDS <strong>zero-ETL</strong> to Redshift.</li>
+</ol>
+<hr />
+<h2 id="self-check">Self-check</h2>
+<p>Check every task's result yourself (console, AWS CLI or Athena), then run:</p>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">utils</span><span class="p">\</span><span class="n">check-costs</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<h2 id="cleanup">Cleanup</h2>
+<ul>
+<li><strong>After each session:</strong> delete <code>retailflow-04-endpoints</code>, stop the RDS instance, run <a class="file-ref" href="../code/scripts/utils/check-costs.ps1.html"><code>check-costs.ps1</code></a>.</li>
+<li><strong>When the lab is done:</strong> delete the endpoints, databases and dynamodb stacks with your teardown script. Keep the S3 data
+(<code>rds/</code>, <code>cdc/</code>, <code>exports/</code>). It costs almost nothing, and later labs can use it as input.</li>
+</ul>
+
+  </article>
+  <nav class="pager" aria-label="Previous and next lab"><a class="prev" href="lab-03.html"><small>Previous</small>Lab 3 · Batch ETL</a><a class="next" href="lab-05.html"><small>Next</small>Lab 5 · Streaming</a></nav>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

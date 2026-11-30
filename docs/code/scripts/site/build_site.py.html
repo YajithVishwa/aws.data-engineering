@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>build_site.py · RetailFlow code</title>
+<meta name="description" content="Source of scripts/site/build_site.py in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="scripts/site/build_site.py"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#scripts/">scripts</a><span>/</span><a href="../../index.html#scripts/site/">site</a><span>/</span><b>build_site.py</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Python</span>
+      <span class="muted">507 lines</span>
+      <span class="used"><span class="muted">Shared</span></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/scripts/site/build_site.py">View on GitHub</a>
+    </div>
+    <div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1">  1</a></span>
+<span class="normal"><a href="#L-2">  2</a></span>
+<span class="normal"><a href="#L-3">  3</a></span>
+<span class="normal"><a href="#L-4">  4</a></span>
+<span class="normal"><a href="#L-5">  5</a></span>
+<span class="normal"><a href="#L-6">  6</a></span>
+<span class="normal"><a href="#L-7">  7</a></span>
+<span class="normal"><a href="#L-8">  8</a></span>
+<span class="normal"><a href="#L-9">  9</a></span>
+<span class="normal"><a href="#L-10"> 10</a></span>
+<span class="normal"><a href="#L-11"> 11</a></span>
+<span class="normal"><a href="#L-12"> 12</a></span>
+<span class="normal"><a href="#L-13"> 13</a></span>
+<span class="normal"><a href="#L-14"> 14</a></span>
+<span class="normal"><a href="#L-15"> 15</a></span>
+<span class="normal"><a href="#L-16"> 16</a></span>
+<span class="normal"><a href="#L-17"> 17</a></span>
+<span class="normal"><a href="#L-18"> 18</a></span>
+<span class="normal"><a href="#L-19"> 19</a></span>
+<span class="normal"><a href="#L-20"> 20</a></span>
+<span class="normal"><a href="#L-21"> 21</a></span>
+<span class="normal"><a href="#L-22"> 22</a></span>
+<span class="normal"><a href="#L-23"> 23</a></span>
+<span class="normal"><a href="#L-24"> 24</a></span>
+<span class="normal"><a href="#L-25"> 25</a></span>
+<span class="normal"><a href="#L-26"> 26</a></span>
+<span class="normal"><a href="#L-27"> 27</a></span>
+<span class="normal"><a href="#L-28"> 28</a></span>
+<span class="normal"><a href="#L-29"> 29</a></span>
+<span class="normal"><a href="#L-30"> 30</a></span>
+<span class="normal"><a href="#L-31"> 31</a></span>
+<span class="normal"><a href="#L-32"> 32</a></span>
+<span class="normal"><a href="#L-33"> 33</a></span>
+<span class="normal"><a href="#L-34"> 34</a></span>
+<span class="normal"><a href="#L-35"> 35</a></span>
+<span class="normal"><a href="#L-36"> 36</a></span>
+<span class="normal"><a href="#L-37"> 37</a></span>
+<span class="normal"><a href="#L-38"> 38</a></span>
+<span class="normal"><a href="#L-39"> 39</a></span>
+<span class="normal"><a href="#L-40"> 40</a></span>
+<span class="normal"><a href="#L-41"> 41</a></span>
+<span class="normal"><a href="#L-42"> 42</a></span>
+<span class="normal"><a href="#L-43"> 43</a></span>
+<span class="normal"><a href="#L-44"> 44</a></span>
+<span class="normal"><a href="#L-45"> 45</a></span>
+<span class="normal"><a href="#L-46"> 46</a></span>
+<span class="normal"><a href="#L-47"> 47</a></span>
+<span class="normal"><a href="#L-48"> 48</a></span>
+<span class="normal"><a href="#L-49"> 49</a></span>
+<span class="normal"><a href="#L-50"> 50</a></span>
+<span class="normal"><a href="#L-51"> 51</a></span>
+<span class="normal"><a href="#L-52"> 52</a></span>
+<span class="normal"><a href="#L-53"> 53</a></span>
+<span class="normal"><a href="#L-54"> 54</a></span>
+<span class="normal"><a href="#L-55"> 55</a></span>
+<span class="normal"><a href="#L-56"> 56</a></span>
+<span class="normal"><a href="#L-57"> 57</a></span>
+<span class="normal"><a href="#L-58"> 58</a></span>
+<span class="normal"><a href="#L-59"> 59</a></span>
+<span class="normal"><a href="#L-60"> 60</a></span>
+<span class="normal"><a href="#L-61"> 61</a></span>
+<span class="normal"><a href="#L-62"> 62</a></span>
+<span class="normal"><a href="#L-63"> 63</a></span>
+<span class="normal"><a href="#L-64"> 64</a></span>
+<span class="normal"><a href="#L-65"> 65</a></span>
+<span class="normal"><a href="#L-66"> 66</a></span>
+<span class="normal"><a href="#L-67"> 67</a></span>
+<span class="normal"><a href="#L-68"> 68</a></span>
+<span class="normal"><a href="#L-69"> 69</a></span>
+<span class="normal"><a href="#L-70"> 70</a></span>
+<span class="normal"><a href="#L-71"> 71</a></span>
+<span class="normal"><a href="#L-72"> 72</a></span>
+<span class="normal"><a href="#L-73"> 73</a></span>
+<span class="normal"><a href="#L-74"> 74</a></span>
+<span class="normal"><a href="#L-75"> 75</a></span>
+<span class="normal"><a href="#L-76"> 76</a></span>
+<span class="normal"><a href="#L-77"> 77</a></span>
+<span class="normal"><a href="#L-78"> 78</a></span>
+<span class="normal"><a href="#L-79"> 79</a></span>
+<span class="normal"><a href="#L-80"> 80</a></span>
+<span class="normal"><a href="#L-81"> 81</a></span>
+<span class="normal"><a href="#L-82"> 82</a></span>
+<span class="normal"><a href="#L-83"> 83</a></span>
+<span class="normal"><a href="#L-84"> 84</a></span>
+<span class="normal"><a href="#L-85"> 85</a></span>
+<span class="normal"><a href="#L-86"> 86</a></span>
+<span class="normal"><a href="#L-87"> 87</a></span>
+<span class="normal"><a href="#L-88"> 88</a></span>
+<span class="normal"><a href="#L-89"> 89</a></span>
+<span class="normal"><a href="#L-90"> 90</a></span>
+<span class="normal"><a href="#L-91"> 91</a></span>
+<span class="normal"><a href="#L-92"> 92</a></span>
+<span class="normal"><a href="#L-93"> 93</a></span>
+<span class="normal"><a href="#L-94"> 94</a></span>
+<span class="normal"><a href="#L-95"> 95</a></span>
+<span class="normal"><a href="#L-96"> 96</a></span>
+<span class="normal"><a href="#L-97"> 97</a></span>
+<span class="normal"><a href="#L-98"> 98</a></span>
+<span class="normal"><a href="#L-99"> 99</a></span>
+<span class="normal"><a href="#L-100">100</a></span>
+<span class="normal"><a href="#L-101">101</a></span>
+<span class="normal"><a href="#L-102">102</a></span>
+<span class="normal"><a href="#L-103">103</a></span>
+<span class="normal"><a href="#L-104">104</a></span>
+<span class="normal"><a href="#L-105">105</a></span>
+<span class="normal"><a href="#L-106">106</a></span>
+<span class="normal"><a href="#L-107">107</a></span>
+<span class="normal"><a href="#L-108">108</a></span>
+<span class="normal"><a href="#L-109">109</a></span>
+<span class="normal"><a href="#L-110">110</a></span>
+<span class="normal"><a href="#L-111">111</a></span>
+<span class="normal"><a href="#L-112">112</a></span>
+<span class="normal"><a href="#L-113">113</a></span>
+<span class="normal"><a href="#L-114">114</a></span>
+<span class="normal"><a href="#L-115">115</a></span>
+<span class="normal"><a href="#L-116">116</a></span>
+<span class="normal"><a href="#L-117">117</a></span>
+<span class="normal"><a href="#L-118">118</a></span>
+<span class="normal"><a href="#L-119">119</a></span>
+<span class="normal"><a href="#L-120">120</a></span>
+<span class="normal"><a href="#L-121">121</a></span>
+<span class="normal"><a href="#L-122">122</a></span>
+<span class="normal"><a href="#L-123">123</a></span>
+<span class="normal"><a href="#L-124">124</a></span>
+<span class="normal"><a href="#L-125">125</a></span>
+<span class="normal"><a href="#L-126">126</a></span>
+<span class="normal"><a href="#L-127">127</a></span>
+<span class="normal"><a href="#L-128">128</a></span>
+<span class="normal"><a href="#L-129">129</a></span>
+<span class="normal"><a href="#L-130">130</a></span>
+<span class="normal"><a href="#L-131">131</a></span>
+<span class="normal"><a href="#L-132">132</a></span>
+<span class="normal"><a href="#L-133">133</a></span>
+<span class="normal"><a href="#L-134">134</a></span>
+<span class="normal"><a href="#L-135">135</a></span>
+<span class="normal"><a href="#L-136">136</a></span>
+<span class="normal"><a href="#L-137">137</a></span>
+<span class="normal"><a href="#L-138">138</a></span>
+<span class="normal"><a href="#L-139">139</a></span>
+<span class="normal"><a href="#L-140">140</a></span>
+<span class="normal"><a href="#L-141">141</a></span>
+<span class="normal"><a href="#L-142">142</a></span>
+<span class="normal"><a href="#L-143">143</a></span>
+<span class="normal"><a href="#L-144">144</a></span>
+<span class="normal"><a href="#L-145">145</a></span>
+<span class="normal"><a href="#L-146">146</a></span>
+<span class="normal"><a href="#L-147">147</a></span>
+<span class="normal"><a href="#L-148">148</a></span>
+<span class="normal"><a href="#L-149">149</a></span>
+<span class="normal"><a href="#L-150">150</a></span>
+<span class="normal"><a href="#L-151">151</a></span>
+<span class="normal"><a href="#L-152">152</a></span>
+<span class="normal"><a href="#L-153">153</a></span>
+<span class="normal"><a href="#L-154">154</a></span>
+<span class="normal"><a href="#L-155">155</a></span>
+<span class="normal"><a href="#L-156">156</a></span>
+<span class="normal"><a href="#L-157">157</a></span>
+<span class="normal"><a href="#L-158">158</a></span>
+<span class="normal"><a href="#L-159">159</a></span>
+<span class="normal"><a href="#L-160">160</a></span>
+<span class="normal"><a href="#L-161">161</a></span>
+<span class="normal"><a href="#L-162">162</a></span>
+<span class="normal"><a href="#L-163">163</a></span>
+<span class="normal"><a href="#L-164">164</a></span>
+<span class="normal"><a href="#L-165">165</a></span>
+<span class="normal"><a href="#L-166">166</a></span>
+<span class="normal"><a href="#L-167">167</a></span>
+<span class="normal"><a href="#L-168">168</a></span>
+<span class="normal"><a href="#L-169">169</a></span>
+<span class="normal"><a href="#L-170">170</a></span>
+<span class="normal"><a href="#L-171">171</a></span>
+<span class="normal"><a href="#L-172">172</a></span>
+<span class="normal"><a href="#L-173">173</a></span>
+<span class="normal"><a href="#L-174">174</a></span>
+<span class="normal"><a href="#L-175">175</a></span>
+<span class="normal"><a href="#L-176">176</a></span>
+<span class="normal"><a href="#L-177">177</a></span>
+<span class="normal"><a href="#L-178">178</a></span>
+<span class="normal"><a href="#L-179">179</a></span>
+<span class="normal"><a href="#L-180">180</a></span>
+<span class="normal"><a href="#L-181">181</a></span>
+<span class="normal"><a href="#L-182">182</a></span>
+<span class="normal"><a href="#L-183">183</a></span>
+<span class="normal"><a href="#L-184">184</a></span>
+<span class="normal"><a href="#L-185">185</a></span>
+<span class="normal"><a href="#L-186">186</a></span>
+<span class="normal"><a href="#L-187">187</a></span>
+<span class="normal"><a href="#L-188">188</a></span>
+<span class="normal"><a href="#L-189">189</a></span>
+<span class="normal"><a href="#L-190">190</a></span>
+<span class="normal"><a href="#L-191">191</a></span>
+<span class="normal"><a href="#L-192">192</a></span>
+<span class="normal"><a href="#L-193">193</a></span>
+<span class="normal"><a href="#L-194">194</a></span>
+<span class="normal"><a href="#L-195">195</a></span>
+<span class="normal"><a href="#L-196">196</a></span>
+<span class="normal"><a href="#L-197">197</a></span>
+<span class="normal"><a href="#L-198">198</a></span>
+<span class="normal"><a href="#L-199">199</a></span>
+<span class="normal"><a href="#L-200">200</a></span>
+<span class="normal"><a href="#L-201">201</a></span>
+<span class="normal"><a href="#L-202">202</a></span>
+<span class="normal"><a href="#L-203">203</a></span>
+<span class="normal"><a href="#L-204">204</a></span>
+<span class="normal"><a href="#L-205">205</a></span>
+<span class="normal"><a href="#L-206">206</a></span>
+<span class="normal"><a href="#L-207">207</a></span>
+<span class="normal"><a href="#L-208">208</a></span>
+<span class="normal"><a href="#L-209">209</a></span>
+<span class="normal"><a href="#L-210">210</a></span>
+<span class="normal"><a href="#L-211">211</a></span>
+<span class="normal"><a href="#L-212">212</a></span>
+<span class="normal"><a href="#L-213">213</a></span>
+<span class="normal"><a href="#L-214">214</a></span>
+<span class="normal"><a href="#L-215">215</a></span>
+<span class="normal"><a href="#L-216">216</a></span>
+<span class="normal"><a href="#L-217">217</a></span>
+<span class="normal"><a href="#L-218">218</a></span>
+<span class="normal"><a href="#L-219">219</a></span>
+<span class="normal"><a href="#L-220">220</a></span>
+<span class="normal"><a href="#L-221">221</a></span>
+<span class="normal"><a href="#L-222">222</a></span>
+<span class="normal"><a href="#L-223">223</a></span>
+<span class="normal"><a href="#L-224">224</a></span>
+<span class="normal"><a href="#L-225">225</a></span>
+<span class="normal"><a href="#L-226">226</a></span>
+<span class="normal"><a href="#L-227">227</a></span>
+<span class="normal"><a href="#L-228">228</a></span>
+<span class="normal"><a href="#L-229">229</a></span>
+<span class="normal"><a href="#L-230">230</a></span>
+<span class="normal"><a href="#L-231">231</a></span>
+<span class="normal"><a href="#L-232">232</a></span>
+<span class="normal"><a href="#L-233">233</a></span>
+<span class="normal"><a href="#L-234">234</a></span>
+<span class="normal"><a href="#L-235">235</a></span>
+<span class="normal"><a href="#L-236">236</a></span>
+<span class="normal"><a href="#L-237">237</a></span>
+<span class="normal"><a href="#L-238">238</a></span>
+<span class="normal"><a href="#L-239">239</a></span>
+<span class="normal"><a href="#L-240">240</a></span>
+<span class="normal"><a href="#L-241">241</a></span>
+<span class="normal"><a href="#L-242">242</a></span>
+<span class="normal"><a href="#L-243">243</a></span>
+<span class="normal"><a href="#L-244">244</a></span>
+<span class="normal"><a href="#L-245">245</a></span>
+<span class="normal"><a href="#L-246">246</a></span>
+<span class="normal"><a href="#L-247">247</a></span>
+<span class="normal"><a href="#L-248">248</a></span>
+<span class="normal"><a href="#L-249">249</a></span>
+<span class="normal"><a href="#L-250">250</a></span>
+<span class="normal"><a href="#L-251">251</a></span>
+<span class="normal"><a href="#L-252">252</a></span>
+<span class="normal"><a href="#L-253">253</a></span>
+<span class="normal"><a href="#L-254">254</a></span>
+<span class="normal"><a href="#L-255">255</a></span>
+<span class="normal"><a href="#L-256">256</a></span>
+<span class="normal"><a href="#L-257">257</a></span>
+<span class="normal"><a href="#L-258">258</a></span>
+<span class="normal"><a href="#L-259">259</a></span>
+<span class="normal"><a href="#L-260">260</a></span>
+<span class="normal"><a href="#L-261">261</a></span>
+<span class="normal"><a href="#L-262">262</a></span>
+<span class="normal"><a href="#L-263">263</a></span>
+<span class="normal"><a href="#L-264">264</a></span>
+<span class="normal"><a href="#L-265">265</a></span>
+<span class="normal"><a href="#L-266">266</a></span>
+<span class="normal"><a href="#L-267">267</a></span>
+<span class="normal"><a href="#L-268">268</a></span>
+<span class="normal"><a href="#L-269">269</a></span>
+<span class="normal"><a href="#L-270">270</a></span>
+<span class="normal"><a href="#L-271">271</a></span>
+<span class="normal"><a href="#L-272">272</a></span>
+<span class="normal"><a href="#L-273">273</a></span>
+<span class="normal"><a href="#L-274">274</a></span>
+<span class="normal"><a href="#L-275">275</a></span>
+<span class="normal"><a href="#L-276">276</a></span>
+<span class="normal"><a href="#L-277">277</a></span>
+<span class="normal"><a href="#L-278">278</a></span>
+<span class="normal"><a href="#L-279">279</a></span>
+<span class="normal"><a href="#L-280">280</a></span>
+<span class="normal"><a href="#L-281">281</a></span>
+<span class="normal"><a href="#L-282">282</a></span>
+<span class="normal"><a href="#L-283">283</a></span>
+<span class="normal"><a href="#L-284">284</a></span>
+<span class="normal"><a href="#L-285">285</a></span>
+<span class="normal"><a href="#L-286">286</a></span>
+<span class="normal"><a href="#L-287">287</a></span>
+<span class="normal"><a href="#L-288">288</a></span>
+<span class="normal"><a href="#L-289">289</a></span>
+<span class="normal"><a href="#L-290">290</a></span>
+<span class="normal"><a href="#L-291">291</a></span>
+<span class="normal"><a href="#L-292">292</a></span>
+<span class="normal"><a href="#L-293">293</a></span>
+<span class="normal"><a href="#L-294">294</a></span>
+<span class="normal"><a href="#L-295">295</a></span>
+<span class="normal"><a href="#L-296">296</a></span>
+<span class="normal"><a href="#L-297">297</a></span>
+<span class="normal"><a href="#L-298">298</a></span>
+<span class="normal"><a href="#L-299">299</a></span>
+<span class="normal"><a href="#L-300">300</a></span>
+<span class="normal"><a href="#L-301">301</a></span>
+<span class="normal"><a href="#L-302">302</a></span>
+<span class="normal"><a href="#L-303">303</a></span>
+<span class="normal"><a href="#L-304">304</a></span>
+<span class="normal"><a href="#L-305">305</a></span>
+<span class="normal"><a href="#L-306">306</a></span>
+<span class="normal"><a href="#L-307">307</a></span>
+<span class="normal"><a href="#L-308">308</a></span>
+<span class="normal"><a href="#L-309">309</a></span>
+<span class="normal"><a href="#L-310">310</a></span>
+<span class="normal"><a href="#L-311">311</a></span>
+<span class="normal"><a href="#L-312">312</a></span>
+<span class="normal"><a href="#L-313">313</a></span>
+<span class="normal"><a href="#L-314">314</a></span>
+<span class="normal"><a href="#L-315">315</a></span>
+<span class="normal"><a href="#L-316">316</a></span>
+<span class="normal"><a href="#L-317">317</a></span>
+<span class="normal"><a href="#L-318">318</a></span>
+<span class="normal"><a href="#L-319">319</a></span>
+<span class="normal"><a href="#L-320">320</a></span>
+<span class="normal"><a href="#L-321">321</a></span>
+<span class="normal"><a href="#L-322">322</a></span>
+<span class="normal"><a href="#L-323">323</a></span>
+<span class="normal"><a href="#L-324">324</a></span>
+<span class="normal"><a href="#L-325">325</a></span>
+<span class="normal"><a href="#L-326">326</a></span>
+<span class="normal"><a href="#L-327">327</a></span>
+<span class="normal"><a href="#L-328">328</a></span>
+<span class="normal"><a href="#L-329">329</a></span>
+<span class="normal"><a href="#L-330">330</a></span>
+<span class="normal"><a href="#L-331">331</a></span>
+<span class="normal"><a href="#L-332">332</a></span>
+<span class="normal"><a href="#L-333">333</a></span>
+<span class="normal"><a href="#L-334">334</a></span>
+<span class="normal"><a href="#L-335">335</a></span>
+<span class="normal"><a href="#L-336">336</a></span>
+<span class="normal"><a href="#L-337">337</a></span>
+<span class="normal"><a href="#L-338">338</a></span>
+<span class="normal"><a href="#L-339">339</a></span>
+<span class="normal"><a href="#L-340">340</a></span>
+<span class="normal"><a href="#L-341">341</a></span>
+<span class="normal"><a href="#L-342">342</a></span>
+<span class="normal"><a href="#L-343">343</a></span>
+<span class="normal"><a href="#L-344">344</a></span>
+<span class="normal"><a href="#L-345">345</a></span>
+<span class="normal"><a href="#L-346">346</a></span>
+<span class="normal"><a href="#L-347">347</a></span>
+<span class="normal"><a href="#L-348">348</a></span>
+<span class="normal"><a href="#L-349">349</a></span>
+<span class="normal"><a href="#L-350">350</a></span>
+<span class="normal"><a href="#L-351">351</a></span>
+<span class="normal"><a href="#L-352">352</a></span>
+<span class="normal"><a href="#L-353">353</a></span>
+<span class="normal"><a href="#L-354">354</a></span>
+<span class="normal"><a href="#L-355">355</a></span>
+<span class="normal"><a href="#L-356">356</a></span>
+<span class="normal"><a href="#L-357">357</a></span>
+<span class="normal"><a href="#L-358">358</a></span>
+<span class="normal"><a href="#L-359">359</a></span>
+<span class="normal"><a href="#L-360">360</a></span>
+<span class="normal"><a href="#L-361">361</a></span>
+<span class="normal"><a href="#L-362">362</a></span>
+<span class="normal"><a href="#L-363">363</a></span>
+<span class="normal"><a href="#L-364">364</a></span>
+<span class="normal"><a href="#L-365">365</a></span>
+<span class="normal"><a href="#L-366">366</a></span>
+<span class="normal"><a href="#L-367">367</a></span>
+<span class="normal"><a href="#L-368">368</a></span>
+<span class="normal"><a href="#L-369">369</a></span>
+<span class="normal"><a href="#L-370">370</a></span>
+<span class="normal"><a href="#L-371">371</a></span>
+<span class="normal"><a href="#L-372">372</a></span>
+<span class="normal"><a href="#L-373">373</a></span>
+<span class="normal"><a href="#L-374">374</a></span>
+<span class="normal"><a href="#L-375">375</a></span>
+<span class="normal"><a href="#L-376">376</a></span>
+<span class="normal"><a href="#L-377">377</a></span>
+<span class="normal"><a href="#L-378">378</a></span>
+<span class="normal"><a href="#L-379">379</a></span>
+<span class="normal"><a href="#L-380">380</a></span>
+<span class="normal"><a href="#L-381">381</a></span>
+<span class="normal"><a href="#L-382">382</a></span>
+<span class="normal"><a href="#L-383">383</a></span>
+<span class="normal"><a href="#L-384">384</a></span>
+<span class="normal"><a href="#L-385">385</a></span>
+<span class="normal"><a href="#L-386">386</a></span>
+<span class="normal"><a href="#L-387">387</a></span>
+<span class="normal"><a href="#L-388">388</a></span>
+<span class="normal"><a href="#L-389">389</a></span>
+<span class="normal"><a href="#L-390">390</a></span>
+<span class="normal"><a href="#L-391">391</a></span>
+<span class="normal"><a href="#L-392">392</a></span>
+<span class="normal"><a href="#L-393">393</a></span>
+<span class="normal"><a href="#L-394">394</a></span>
+<span class="normal"><a href="#L-395">395</a></span>
+<span class="normal"><a href="#L-396">396</a></span>
+<span class="normal"><a href="#L-397">397</a></span>
+<span class="normal"><a href="#L-398">398</a></span>
+<span class="normal"><a href="#L-399">399</a></span>
+<span class="normal"><a href="#L-400">400</a></span>
+<span class="normal"><a href="#L-401">401</a></span>
+<span class="normal"><a href="#L-402">402</a></span>
+<span class="normal"><a href="#L-403">403</a></span>
+<span class="normal"><a href="#L-404">404</a></span>
+<span class="normal"><a href="#L-405">405</a></span>
+<span class="normal"><a href="#L-406">406</a></span>
+<span class="normal"><a href="#L-407">407</a></span>
+<span class="normal"><a href="#L-408">408</a></span>
+<span class="normal"><a href="#L-409">409</a></span>
+<span class="normal"><a href="#L-410">410</a></span>
+<span class="normal"><a href="#L-411">411</a></span>
+<span class="normal"><a href="#L-412">412</a></span>
+<span class="normal"><a href="#L-413">413</a></span>
+<span class="normal"><a href="#L-414">414</a></span>
+<span class="normal"><a href="#L-415">415</a></span>
+<span class="normal"><a href="#L-416">416</a></span>
+<span class="normal"><a href="#L-417">417</a></span>
+<span class="normal"><a href="#L-418">418</a></span>
+<span class="normal"><a href="#L-419">419</a></span>
+<span class="normal"><a href="#L-420">420</a></span>
+<span class="normal"><a href="#L-421">421</a></span>
+<span class="normal"><a href="#L-422">422</a></span>
+<span class="normal"><a href="#L-423">423</a></span>
+<span class="normal"><a href="#L-424">424</a></span>
+<span class="normal"><a href="#L-425">425</a></span>
+<span class="normal"><a href="#L-426">426</a></span>
+<span class="normal"><a href="#L-427">427</a></span>
+<span class="normal"><a href="#L-428">428</a></span>
+<span class="normal"><a href="#L-429">429</a></span>
+<span class="normal"><a href="#L-430">430</a></span>
+<span class="normal"><a href="#L-431">431</a></span>
+<span class="normal"><a href="#L-432">432</a></span>
+<span class="normal"><a href="#L-433">433</a></span>
+<span class="normal"><a href="#L-434">434</a></span>
+<span class="normal"><a href="#L-435">435</a></span>
+<span class="normal"><a href="#L-436">436</a></span>
+<span class="normal"><a href="#L-437">437</a></span>
+<span class="normal"><a href="#L-438">438</a></span>
+<span class="normal"><a href="#L-439">439</a></span>
+<span class="normal"><a href="#L-440">440</a></span>
+<span class="normal"><a href="#L-441">441</a></span>
+<span class="normal"><a href="#L-442">442</a></span>
+<span class="normal"><a href="#L-443">443</a></span>
+<span class="normal"><a href="#L-444">444</a></span>
+<span class="normal"><a href="#L-445">445</a></span>
+<span class="normal"><a href="#L-446">446</a></span>
+<span class="normal"><a href="#L-447">447</a></span>
+<span class="normal"><a href="#L-448">448</a></span>
+<span class="normal"><a href="#L-449">449</a></span>
+<span class="normal"><a href="#L-450">450</a></span>
+<span class="normal"><a href="#L-451">451</a></span>
+<span class="normal"><a href="#L-452">452</a></span>
+<span class="normal"><a href="#L-453">453</a></span>
+<span class="normal"><a href="#L-454">454</a></span>
+<span class="normal"><a href="#L-455">455</a></span>
+<span class="normal"><a href="#L-456">456</a></span>
+<span class="normal"><a href="#L-457">457</a></span>
+<span class="normal"><a href="#L-458">458</a></span>
+<span class="normal"><a href="#L-459">459</a></span>
+<span class="normal"><a href="#L-460">460</a></span>
+<span class="normal"><a href="#L-461">461</a></span>
+<span class="normal"><a href="#L-462">462</a></span>
+<span class="normal"><a href="#L-463">463</a></span>
+<span class="normal"><a href="#L-464">464</a></span>
+<span class="normal"><a href="#L-465">465</a></span>
+<span class="normal"><a href="#L-466">466</a></span>
+<span class="normal"><a href="#L-467">467</a></span>
+<span class="normal"><a href="#L-468">468</a></span>
+<span class="normal"><a href="#L-469">469</a></span>
+<span class="normal"><a href="#L-470">470</a></span>
+<span class="normal"><a href="#L-471">471</a></span>
+<span class="normal"><a href="#L-472">472</a></span>
+<span class="normal"><a href="#L-473">473</a></span>
+<span class="normal"><a href="#L-474">474</a></span>
+<span class="normal"><a href="#L-475">475</a></span>
+<span class="normal"><a href="#L-476">476</a></span>
+<span class="normal"><a href="#L-477">477</a></span>
+<span class="normal"><a href="#L-478">478</a></span>
+<span class="normal"><a href="#L-479">479</a></span>
+<span class="normal"><a href="#L-480">480</a></span>
+<span class="normal"><a href="#L-481">481</a></span>
+<span class="normal"><a href="#L-482">482</a></span>
+<span class="normal"><a href="#L-483">483</a></span>
+<span class="normal"><a href="#L-484">484</a></span>
+<span class="normal"><a href="#L-485">485</a></span>
+<span class="normal"><a href="#L-486">486</a></span>
+<span class="normal"><a href="#L-487">487</a></span>
+<span class="normal"><a href="#L-488">488</a></span>
+<span class="normal"><a href="#L-489">489</a></span>
+<span class="normal"><a href="#L-490">490</a></span>
+<span class="normal"><a href="#L-491">491</a></span>
+<span class="normal"><a href="#L-492">492</a></span>
+<span class="normal"><a href="#L-493">493</a></span>
+<span class="normal"><a href="#L-494">494</a></span>
+<span class="normal"><a href="#L-495">495</a></span>
+<span class="normal"><a href="#L-496">496</a></span>
+<span class="normal"><a href="#L-497">497</a></span>
+<span class="normal"><a href="#L-498">498</a></span>
+<span class="normal"><a href="#L-499">499</a></span>
+<span class="normal"><a href="#L-500">500</a></span>
+<span class="normal"><a href="#L-501">501</a></span>
+<span class="normal"><a href="#L-502">502</a></span>
+<span class="normal"><a href="#L-503">503</a></span>
+<span class="normal"><a href="#L-504">504</a></span>
+<span class="normal"><a href="#L-505">505</a></span>
+<span class="normal"><a href="#L-506">506</a></span>
+<span class="normal"><a href="#L-507">507</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="sd">"""Build the GitHub Pages site in docs/: one page per lab and a code viewer page per repo file.</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="sd">Usage:  .venv\\Scripts\\python.exe scripts\\site\\build_site.py</span>
+<a id="L-4" name="L-4"></a><span class="sd">"""</span>
+<a id="L-5" name="L-5"></a>
+<a id="L-6" name="L-6"></a><span class="kn">import</span><span class="w"> </span><span class="nn">html</span>
+<a id="L-7" name="L-7"></a><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<a id="L-8" name="L-8"></a><span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
+<a id="L-9" name="L-9"></a><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<a id="L-10" name="L-10"></a><span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<a id="L-11" name="L-11"></a><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<a id="L-12" name="L-12"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<a id="L-13" name="L-13"></a>
+<a id="L-14" name="L-14"></a><span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
+<a id="L-15" name="L-15"></a><span class="kn">from</span><span class="w"> </span><span class="nn">markdown_it</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarkdownIt</span>
+<a id="L-16" name="L-16"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mdit_py_plugins.anchors</span><span class="w"> </span><span class="kn">import</span> <span class="n">anchors_plugin</span>
+<a id="L-17" name="L-17"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mdit_py_plugins.tasklists</span><span class="w"> </span><span class="kn">import</span> <span class="n">tasklists_plugin</span>
+<a id="L-18" name="L-18"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pygments</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlight</span>
+<a id="L-19" name="L-19"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pygments.formatters</span><span class="w"> </span><span class="kn">import</span> <span class="n">HtmlFormatter</span>
+<a id="L-20" name="L-20"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pygments.lexers</span><span class="w"> </span><span class="kn">import</span> <span class="n">TextLexer</span><span class="p">,</span> <span class="n">get_lexer_by_name</span><span class="p">,</span> <span class="n">get_lexer_for_filename</span>
+<a id="L-21" name="L-21"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pygments.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassNotFound</span>
+<a id="L-22" name="L-22"></a>
+<a id="L-23" name="L-23"></a><span class="n">ROOT</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+<a id="L-24" name="L-24"></a><span class="n">DOCS</span> <span class="o">=</span> <span class="n">ROOT</span> <span class="o">/</span> <span class="s2">"docs"</span>
+<a id="L-25" name="L-25"></a><span class="n">CONFIG</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">((</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="s2">"labs.yaml"</span><span class="p">))</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
+<a id="L-26" name="L-26"></a><span class="n">REPO</span> <span class="o">=</span> <span class="n">CONFIG</span><span class="p">[</span><span class="s2">"repo"</span><span class="p">]</span>
+<a id="L-27" name="L-27"></a><span class="n">BRANCH</span> <span class="o">=</span> <span class="n">CONFIG</span><span class="p">[</span><span class="s2">"branch"</span><span class="p">]</span>
+<a id="L-28" name="L-28"></a><span class="n">LABS</span> <span class="o">=</span> <span class="n">CONFIG</span><span class="p">[</span><span class="s2">"labs"</span><span class="p">]</span>
+<a id="L-29" name="L-29"></a>
+<a id="L-30" name="L-30"></a><span class="n">LEXER_ALIASES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"ps1"</span><span class="p">:</span> <span class="s2">"powershell"</span><span class="p">,</span> <span class="s2">"env"</span><span class="p">:</span> <span class="s2">"bash"</span><span class="p">,</span> <span class="s2">"example"</span><span class="p">:</span> <span class="s2">"bash"</span><span class="p">,</span> <span class="s2">"yml"</span><span class="p">:</span> <span class="s2">"yaml"</span><span class="p">,</span> <span class="s2">"jsonl"</span><span class="p">:</span> <span class="s2">"json"</span><span class="p">}</span>
+<a id="L-31" name="L-31"></a><span class="n">LANG_NAMES</span> <span class="o">=</span> <span class="p">{</span>
+<a id="L-32" name="L-32"></a>    <span class="s2">".py"</span><span class="p">:</span> <span class="s2">"Python"</span><span class="p">,</span>
+<a id="L-33" name="L-33"></a>    <span class="s2">".ps1"</span><span class="p">:</span> <span class="s2">"PowerShell"</span><span class="p">,</span>
+<a id="L-34" name="L-34"></a>    <span class="s2">".sql"</span><span class="p">:</span> <span class="s2">"SQL"</span><span class="p">,</span>
+<a id="L-35" name="L-35"></a>    <span class="s2">".yaml"</span><span class="p">:</span> <span class="s2">"YAML"</span><span class="p">,</span>
+<a id="L-36" name="L-36"></a>    <span class="s2">".yml"</span><span class="p">:</span> <span class="s2">"YAML"</span><span class="p">,</span>
+<a id="L-37" name="L-37"></a>    <span class="s2">".md"</span><span class="p">:</span> <span class="s2">"Markdown"</span><span class="p">,</span>
+<a id="L-38" name="L-38"></a>    <span class="s2">".txt"</span><span class="p">:</span> <span class="s2">"Text"</span><span class="p">,</span>
+<a id="L-39" name="L-39"></a>    <span class="s2">".json"</span><span class="p">:</span> <span class="s2">"JSON"</span><span class="p">,</span>
+<a id="L-40" name="L-40"></a>    <span class="s2">".example"</span><span class="p">:</span> <span class="s2">"Env"</span><span class="p">,</span>
+<a id="L-41" name="L-41"></a><span class="p">}</span>
+<a id="L-42" name="L-42"></a>
+<a id="L-43" name="L-43"></a><span class="n">ICON_MOON</span> <span class="o">=</span> <span class="p">(</span>
+<a id="L-44" name="L-44"></a>    <span class="s1">'&lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '</span>
+<a id="L-45" name="L-45"></a>    <span class="s1">'aria-hidden="true"&gt;&lt;path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/&gt;&lt;/svg&gt;'</span>
+<a id="L-46" name="L-46"></a><span class="p">)</span>
+<a id="L-47" name="L-47"></a><span class="n">BRAND_MARK</span> <span class="o">=</span> <span class="p">(</span>
+<a id="L-48" name="L-48"></a>    <span class="s1">'&lt;span class="brand-mark"&gt;&lt;svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"&gt;'</span>
+<a id="L-49" name="L-49"></a>    <span class="s1">'&lt;path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/&gt;&lt;/svg&gt;&lt;/span&gt;'</span>
+<a id="L-50" name="L-50"></a><span class="p">)</span>
+<a id="L-51" name="L-51"></a><span class="n">FAVICON</span> <span class="o">=</span> <span class="p">(</span>
+<a id="L-52" name="L-52"></a>    <span class="s2">"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'</span><span class="si">%3E</span><span class="s2">%3Crect width='32' "</span>
+<a id="L-53" name="L-53"></a>    <span class="s2">"height='32' rx='7' fill='</span><span class="si">%230f</span><span class="s2">766e'/</span><span class="si">%3E</span><span class="s2">%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' "</span>
+<a id="L-54" name="L-54"></a>    <span class="s2">"stroke-linecap='round'/</span><span class="si">%3E</span><span class="s2">%3C/svg</span><span class="si">%3E</span><span class="s2">"</span>
+<a id="L-55" name="L-55"></a><span class="p">)</span>
+<a id="L-56" name="L-56"></a>
+<a id="L-57" name="L-57"></a>
+<a id="L-58" name="L-58"></a><span class="k">def</span><span class="w"> </span><span class="nf">esc</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<a id="L-59" name="L-59"></a>    <span class="k">return</span> <span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">quote</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="L-60" name="L-60"></a>
+<a id="L-61" name="L-61"></a>
+<a id="L-62" name="L-62"></a><span class="k">def</span><span class="w"> </span><span class="nf">lab_page</span><span class="p">(</span><span class="n">num</span><span class="p">):</span>
+<a id="L-63" name="L-63"></a>    <span class="k">return</span> <span class="sa">f</span><span class="s2">"labs/lab-</span><span class="si">{</span><span class="n">num</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">.html"</span>
+<a id="L-64" name="L-64"></a>
+<a id="L-65" name="L-65"></a>
+<a id="L-66" name="L-66"></a><span class="k">def</span><span class="w"> </span><span class="nf">code_page</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+<a id="L-67" name="L-67"></a>    <span class="k">return</span> <span class="sa">f</span><span class="s2">"code/</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">.html"</span>
+<a id="L-68" name="L-68"></a>
+<a id="L-69" name="L-69"></a>
+<a id="L-70" name="L-70"></a><span class="k">def</span><span class="w"> </span><span class="nf">rel</span><span class="p">(</span><span class="n">from_page</span><span class="p">,</span> <span class="n">to_page</span><span class="p">):</span>
+<a id="L-71" name="L-71"></a>    <span class="k">return</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">relpath</span><span class="p">(</span><span class="n">to_page</span><span class="p">,</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">from_page</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"."</span><span class="p">)</span>
+<a id="L-72" name="L-72"></a>
+<a id="L-73" name="L-73"></a>
+<a id="L-74" name="L-74"></a><span class="k">def</span><span class="w"> </span><span class="nf">list_files</span><span class="p">():</span>
+<a id="L-75" name="L-75"></a>    <span class="n">out</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+<a id="L-76" name="L-76"></a>        <span class="p">[</span><span class="s2">"git"</span><span class="p">,</span> <span class="s2">"ls-files"</span><span class="p">,</span> <span class="s2">"--cached"</span><span class="p">,</span> <span class="s2">"--others"</span><span class="p">,</span> <span class="s2">"--exclude-standard"</span><span class="p">],</span>
+<a id="L-77" name="L-77"></a>        <span class="n">cwd</span><span class="o">=</span><span class="n">ROOT</span><span class="p">,</span>
+<a id="L-78" name="L-78"></a>        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="L-79" name="L-79"></a>        <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="L-80" name="L-80"></a>        <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="L-81" name="L-81"></a>    <span class="p">)</span><span class="o">.</span><span class="n">stdout</span>
+<a id="L-82" name="L-82"></a>    <span class="n">files</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="L-83" name="L-83"></a>    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())):</span>
+<a id="L-84" name="L-84"></a>        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="ow">or</span> <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">CONFIG</span><span class="p">[</span><span class="s2">"exclude"</span><span class="p">]):</span>
+<a id="L-85" name="L-85"></a>            <span class="k">continue</span>
+<a id="L-86" name="L-86"></a>        <span class="n">full</span> <span class="o">=</span> <span class="n">ROOT</span> <span class="o">/</span> <span class="n">path</span>
+<a id="L-87" name="L-87"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">full</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+<a id="L-88" name="L-88"></a>            <span class="k">continue</span>
+<a id="L-89" name="L-89"></a>        <span class="n">data</span> <span class="o">=</span> <span class="n">full</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
+<a id="L-90" name="L-90"></a>        <span class="k">if</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+<a id="L-91" name="L-91"></a>            <span class="k">continue</span>
+<a id="L-92" name="L-92"></a>        <span class="k">try</span><span class="p">:</span>
+<a id="L-93" name="L-93"></a>            <span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="L-94" name="L-94"></a>        <span class="k">except</span> <span class="ne">UnicodeDecodeError</span><span class="p">:</span>
+<a id="L-95" name="L-95"></a>            <span class="k">continue</span>
+<a id="L-96" name="L-96"></a>        <span class="n">files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="L-97" name="L-97"></a>    <span class="k">return</span> <span class="n">files</span>
+<a id="L-98" name="L-98"></a>
+<a id="L-99" name="L-99"></a>
+<a id="L-100" name="L-100"></a><span class="k">def</span><span class="w"> </span><span class="nf">expand</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="n">files</span><span class="p">):</span>
+<a id="L-101" name="L-101"></a>    <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="L-102" name="L-102"></a>    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
+<a id="L-103" name="L-103"></a>        <span class="n">matches</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">entry</span><span class="p">)]</span> <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="k">else</span> <span class="p">[</span><span class="n">entry</span><span class="p">]</span>
+<a id="L-104" name="L-104"></a>        <span class="k">for</span> <span class="n">match</span> <span class="ow">in</span> <span class="n">matches</span><span class="p">:</span>
+<a id="L-105" name="L-105"></a>            <span class="k">if</span> <span class="n">match</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+<a id="L-106" name="L-106"></a>                <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"labs.yaml lists a file that does not exist: </span><span class="si">{</span><span class="n">match</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="L-107" name="L-107"></a>            <span class="k">if</span> <span class="n">match</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+<a id="L-108" name="L-108"></a>                <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">match</span><span class="p">)</span>
+<a id="L-109" name="L-109"></a>    <span class="k">return</span> <span class="n">result</span>
+<a id="L-110" name="L-110"></a>
+<a id="L-111" name="L-111"></a>
+<a id="L-112" name="L-112"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_lexer</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<a id="L-113" name="L-113"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="L-114" name="L-114"></a>        <span class="k">if</span> <span class="n">lang</span><span class="p">:</span>
+<a id="L-115" name="L-115"></a>            <span class="k">return</span> <span class="n">get_lexer_by_name</span><span class="p">(</span><span class="n">LEXER_ALIASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">lang</span><span class="p">,</span> <span class="n">lang</span><span class="p">))</span>
+<a id="L-116" name="L-116"></a>        <span class="n">ext</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+<a id="L-117" name="L-117"></a>        <span class="k">if</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">LEXER_ALIASES</span><span class="p">:</span>
+<a id="L-118" name="L-118"></a>            <span class="k">return</span> <span class="n">get_lexer_by_name</span><span class="p">(</span><span class="n">LEXER_ALIASES</span><span class="p">[</span><span class="n">ext</span><span class="p">])</span>
+<a id="L-119" name="L-119"></a>        <span class="k">return</span> <span class="n">get_lexer_for_filename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="L-120" name="L-120"></a>    <span class="k">except</span> <span class="n">ClassNotFound</span><span class="p">:</span>
+<a id="L-121" name="L-121"></a>        <span class="k">return</span> <span class="n">TextLexer</span><span class="p">()</span>
+<a id="L-122" name="L-122"></a>
+<a id="L-123" name="L-123"></a>
+<a id="L-124" name="L-124"></a><span class="k">class</span><span class="w"> </span><span class="nc">Site</span><span class="p">:</span>
+<a id="L-125" name="L-125"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="L-126" name="L-126"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">files</span> <span class="o">=</span> <span class="n">list_files</span><span class="p">()</span>
+<a id="L-127" name="L-127"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">file_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">files</span><span class="p">)</span>
+<a id="L-128" name="L-128"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">by_name</span> <span class="o">=</span> <span class="p">{}</span>
+<a id="L-129" name="L-129"></a>        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">files</span><span class="p">:</span>
+<a id="L-130" name="L-130"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">by_name</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="L-131" name="L-131"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">brief_to_lab</span> <span class="o">=</span> <span class="p">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"brief"</span><span class="p">]:</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span> <span class="k">for</span> <span class="n">lab</span> <span class="ow">in</span> <span class="n">LABS</span><span class="p">}</span>
+<a id="L-132" name="L-132"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">lab_files</span> <span class="o">=</span> <span class="p">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]:</span> <span class="n">expand</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"files"</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">files</span><span class="p">)</span> <span class="k">for</span> <span class="n">lab</span> <span class="ow">in</span> <span class="n">LABS</span><span class="p">}</span>
+<a id="L-133" name="L-133"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">used_in</span> <span class="o">=</span> <span class="p">{}</span>
+<a id="L-134" name="L-134"></a>        <span class="k">for</span> <span class="n">lab</span> <span class="ow">in</span> <span class="n">LABS</span><span class="p">:</span>
+<a id="L-135" name="L-135"></a>            <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">[</span><span class="n">lab</span><span class="p">[</span><span class="s2">"brief"</span><span class="p">],</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">lab_files</span><span class="p">[</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]]]:</span>
+<a id="L-136" name="L-136"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">used_in</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">])</span>
+<a id="L-137" name="L-137"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">md</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_markdown</span><span class="p">()</span>
+<a id="L-138" name="L-138"></a>
+<a id="L-139" name="L-139"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">make_markdown</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="L-140" name="L-140"></a>        <span class="n">md</span> <span class="o">=</span> <span class="n">MarkdownIt</span><span class="p">(</span><span class="s2">"commonmark"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"html"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"typographer"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"highlight"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">highlight_block</span><span class="p">})</span>
+<a id="L-141" name="L-141"></a>        <span class="n">md</span><span class="o">.</span><span class="n">enable</span><span class="p">(</span><span class="s2">"table"</span><span class="p">)</span>
+<a id="L-142" name="L-142"></a>        <span class="n">md</span><span class="o">.</span><span class="n">use</span><span class="p">(</span><span class="n">tasklists_plugin</span><span class="p">)</span>
+<a id="L-143" name="L-143"></a>        <span class="n">md</span><span class="o">.</span><span class="n">use</span><span class="p">(</span><span class="n">anchors_plugin</span><span class="p">,</span> <span class="n">min_level</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_level</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">permalink</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="L-144" name="L-144"></a>        <span class="n">md</span><span class="o">.</span><span class="n">add_render_rule</span><span class="p">(</span><span class="s2">"link_open"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">_r</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">render_link_open</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">))</span>
+<a id="L-145" name="L-145"></a>        <span class="n">md</span><span class="o">.</span><span class="n">add_render_rule</span><span class="p">(</span><span class="s2">"code_inline"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">_r</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">render_code_inline</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">))</span>
+<a id="L-146" name="L-146"></a>        <span class="k">return</span> <span class="n">md</span>
+<a id="L-147" name="L-147"></a>
+<a id="L-148" name="L-148"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">highlight_block</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">_attrs</span><span class="p">):</span>
+<a id="L-149" name="L-149"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">lang</span><span class="p">:</span>
+<a id="L-150" name="L-150"></a>            <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;pre class="hl"&gt;&lt;code&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/code&gt;&lt;/pre&gt;'</span>
+<a id="L-151" name="L-151"></a>        <span class="n">body</span> <span class="o">=</span> <span class="n">highlight</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">get_lexer</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">lang</span><span class="p">),</span> <span class="n">HtmlFormatter</span><span class="p">(</span><span class="n">nowrap</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<a id="L-152" name="L-152"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;pre class="hl"&gt;&lt;code&gt;</span><span class="si">{</span><span class="n">body</span><span class="si">}</span><span class="s1">&lt;/code&gt;&lt;/pre&gt;'</span>
+<a id="L-153" name="L-153"></a>
+<a id="L-154" name="L-154"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
+<a id="L-155" name="L-155"></a>        <span class="n">source</span><span class="p">,</span> <span class="n">page</span> <span class="o">=</span> <span class="n">env</span><span class="p">[</span><span class="s2">"source"</span><span class="p">],</span> <span class="n">env</span><span class="p">[</span><span class="s2">"page"</span><span class="p">]</span>
+<a id="L-156" name="L-156"></a>        <span class="n">path</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">anchor</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)</span>
+<a id="L-157" name="L-157"></a>        <span class="n">repo_path</span> <span class="o">=</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">source</span><span class="p">),</span> <span class="n">path</span><span class="p">))</span>
+<a id="L-158" name="L-158"></a>        <span class="n">suffix</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"#</span><span class="si">{</span><span class="n">anchor</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">anchor</span> <span class="k">else</span> <span class="s2">""</span>
+<a id="L-159" name="L-159"></a>        <span class="k">if</span> <span class="n">repo_path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">brief_to_lab</span><span class="p">:</span>
+<a id="L-160" name="L-160"></a>            <span class="k">return</span> <span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">lab_page</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">brief_to_lab</span><span class="p">[</span><span class="n">repo_path</span><span class="p">]))</span> <span class="o">+</span> <span class="n">suffix</span>
+<a id="L-161" name="L-161"></a>        <span class="k">if</span> <span class="n">repo_path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_set</span><span class="p">:</span>
+<a id="L-162" name="L-162"></a>            <span class="k">return</span> <span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">code_page</span><span class="p">(</span><span class="n">repo_path</span><span class="p">))</span> <span class="o">+</span> <span class="n">suffix</span>
+<a id="L-163" name="L-163"></a>        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">repo_path</span> <span class="o">+</span> <span class="s2">"/"</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">files</span><span class="p">):</span>
+<a id="L-164" name="L-164"></a>            <span class="k">return</span> <span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="s2">"code/index.html"</span><span class="p">)</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">"#</span><span class="si">{</span><span class="n">repo_path</span><span class="si">}</span><span class="s2">/"</span>
+<a id="L-165" name="L-165"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">REPO</span><span class="si">}</span><span class="s2">/blob/</span><span class="si">{</span><span class="n">BRANCH</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">repo_path</span><span class="si">}</span><span class="s2">"</span>
+<a id="L-166" name="L-166"></a>
+<a id="L-167" name="L-167"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">render_link_open</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tokens</span><span class="p">,</span> <span class="n">idx</span><span class="p">,</span> <span class="n">options</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
+<a id="L-168" name="L-168"></a>        <span class="n">token</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
+<a id="L-169" name="L-169"></a>        <span class="n">href</span> <span class="o">=</span> <span class="n">token</span><span class="o">.</span><span class="n">attrGet</span><span class="p">(</span><span class="s2">"href"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
+<a id="L-170" name="L-170"></a>        <span class="k">if</span> <span class="n">href</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^([a-z]+:|#|/)"</span><span class="p">,</span> <span class="n">href</span><span class="p">):</span>
+<a id="L-171" name="L-171"></a>            <span class="n">token</span><span class="o">.</span><span class="n">attrSet</span><span class="p">(</span><span class="s2">"href"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="n">href</span><span class="p">,</span> <span class="n">env</span><span class="p">))</span>
+<a id="L-172" name="L-172"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">md</span><span class="o">.</span><span class="n">renderer</span><span class="o">.</span><span class="n">renderToken</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="n">idx</span><span class="p">,</span> <span class="n">options</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+<a id="L-173" name="L-173"></a>
+<a id="L-174" name="L-174"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">find_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<a id="L-175" name="L-175"></a>        <span class="n">candidate</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"./"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">" "</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<a id="L-176" name="L-176"></a>        <span class="k">if</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_set</span><span class="p">:</span>
+<a id="L-177" name="L-177"></a>            <span class="k">return</span> <span class="n">candidate</span>
+<a id="L-178" name="L-178"></a>        <span class="n">matches</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_name</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">candidate</span><span class="p">,</span> <span class="p">[])</span>
+<a id="L-179" name="L-179"></a>        <span class="k">return</span> <span class="n">matches</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">matches</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="L-180" name="L-180"></a>
+<a id="L-181" name="L-181"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">render_code_inline</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tokens</span><span class="p">,</span> <span class="n">idx</span><span class="p">,</span> <span class="n">_options</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
+<a id="L-182" name="L-182"></a>        <span class="n">content</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">.</span><span class="n">content</span>
+<a id="L-183" name="L-183"></a>        <span class="n">code</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"&lt;code&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">content</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/code&gt;"</span>
+<a id="L-184" name="L-184"></a>        <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_path</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+<a id="L-185" name="L-185"></a>        <span class="k">if</span> <span class="n">path</span> <span class="ow">and</span> <span class="n">path</span> <span class="o">!=</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"self"</span><span class="p">):</span>
+<a id="L-186" name="L-186"></a>            <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;a class="file-ref" href="</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">rel</span><span class="p">(</span><span class="n">env</span><span class="p">[</span><span class="s2">"page"</span><span class="p">],</span><span class="w"> </span><span class="n">code_page</span><span class="p">(</span><span class="n">path</span><span class="p">)))</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">&lt;/a&gt;'</span>
+<a id="L-187" name="L-187"></a>        <span class="k">return</span> <span class="n">code</span>
+<a id="L-188" name="L-188"></a>
+<a id="L-189" name="L-189"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">render_markdown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">page</span><span class="p">):</span>
+<a id="L-190" name="L-190"></a>        <span class="n">env</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span> <span class="s2">"page"</span><span class="p">:</span> <span class="n">page</span><span class="p">,</span> <span class="s2">"self"</span><span class="p">:</span> <span class="n">source</span><span class="p">}</span>
+<a id="L-191" name="L-191"></a>        <span class="n">tokens</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">md</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+<a id="L-192" name="L-192"></a>        <span class="n">toc</span> <span class="o">=</span> <span class="p">[</span>
+<a id="L-193" name="L-193"></a>            <span class="p">(</span><span class="n">tok</span><span class="o">.</span><span class="n">attrGet</span><span class="p">(</span><span class="s2">"id"</span><span class="p">),</span> <span class="n">tokens</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+<a id="L-194" name="L-194"></a>            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">tok</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
+<a id="L-195" name="L-195"></a>            <span class="k">if</span> <span class="n">tok</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">"heading_open"</span> <span class="ow">and</span> <span class="n">tok</span><span class="o">.</span><span class="n">tag</span> <span class="o">==</span> <span class="s2">"h2"</span>
+<a id="L-196" name="L-196"></a>        <span class="p">]</span>
+<a id="L-197" name="L-197"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">md</span><span class="o">.</span><span class="n">renderer</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">md</span><span class="o">.</span><span class="n">options</span><span class="p">,</span> <span class="n">env</span><span class="p">),</span> <span class="n">toc</span>
+<a id="L-198" name="L-198"></a>
+<a id="L-199" name="L-199"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">layout</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">page</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">description</span><span class="p">,</span> <span class="n">active</span><span class="p">):</span>
+<a id="L-200" name="L-200"></a>        <span class="n">root</span> <span class="o">=</span> <span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="s2">"index.html"</span><span class="p">)</span><span class="o">.</span><span class="n">removesuffix</span><span class="p">(</span><span class="s2">"index.html"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"./"</span>
+<a id="L-201" name="L-201"></a>
+<a id="L-202" name="L-202"></a>        <span class="k">def</span><span class="w"> </span><span class="nf">nav</span><span class="p">(</span><span class="n">href</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+<a id="L-203" name="L-203"></a>            <span class="n">current</span> <span class="o">=</span> <span class="s1">' aria-current="page"'</span> <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="n">active</span> <span class="k">else</span> <span class="s2">""</span>
+<a id="L-204" name="L-204"></a>            <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;a href="</span><span class="si">{</span><span class="n">root</span><span class="si">}{</span><span class="n">href</span><span class="si">}</span><span class="s1">"</span><span class="si">{</span><span class="n">current</span><span class="si">}</span><span class="s1">&gt;</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">&lt;/a&gt;'</span>
+<a id="L-205" name="L-205"></a>
+<a id="L-206" name="L-206"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"""&lt;!doctype html&gt;</span>
+<a id="L-207" name="L-207"></a><span class="s2">&lt;html lang="en"&gt;</span>
+<a id="L-208" name="L-208"></a><span class="s2">&lt;head&gt;</span>
+<a id="L-209" name="L-209"></a><span class="s2">&lt;meta charset="utf-8"&gt;</span>
+<a id="L-210" name="L-210"></a><span class="s2">&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</span>
+<a id="L-211" name="L-211"></a><span class="s2">&lt;title&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/title&gt;</span>
+<a id="L-212" name="L-212"></a><span class="s2">&lt;meta name="description" content="</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">description</span><span class="p">)</span><span class="si">}</span><span class="s2">"&gt;</span>
+<a id="L-213" name="L-213"></a><span class="s2">&lt;link rel="icon" href="</span><span class="si">{</span><span class="n">FAVICON</span><span class="si">}</span><span class="s2">"&gt;</span>
+<a id="L-214" name="L-214"></a><span class="s2">&lt;link rel="stylesheet" href="</span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">assets/site.css"&gt;</span>
+<a id="L-215" name="L-215"></a><span class="s2">&lt;link rel="stylesheet" href="</span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">assets/pygments.css"&gt;</span>
+<a id="L-216" name="L-216"></a><span class="s2">&lt;script&gt;try</span><span class="se">{{</span><span class="s2">var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)</span><span class="se">}}</span><span class="s2">catch(e)</span><span class="se">{{}}</span><span class="s2">&lt;/script&gt;</span>
+<a id="L-217" name="L-217"></a><span class="s2">&lt;/head&gt;</span>
+<a id="L-218" name="L-218"></a><span class="s2">&lt;body&gt;</span>
+<a id="L-219" name="L-219"></a><span class="s2">&lt;header class="nav"&gt;</span>
+<a id="L-220" name="L-220"></a><span class="s2">  &lt;div class="wrap wide"&gt;</span>
+<a id="L-221" name="L-221"></a><span class="s2">    &lt;a class="brand" href="</span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">index.html"&gt;</span><span class="si">{</span><span class="n">BRAND_MARK</span><span class="si">}</span><span class="s2">RetailFlow&lt;/a&gt;</span>
+<a id="L-222" name="L-222"></a><span class="s2">    &lt;nav class="nav-links" aria-label="Site"&gt;</span>
+<a id="L-223" name="L-223"></a><span class="s2">      </span><span class="si">{</span><span class="n">nav</span><span class="p">(</span><span class="s2">"index.html#architecture"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Architecture"</span><span class="p">,</span><span class="w"> </span><span class="s2">"home"</span><span class="p">)</span><span class="si">}</span>
+<a id="L-224" name="L-224"></a><span class="s2">      </span><span class="si">{</span><span class="n">nav</span><span class="p">(</span><span class="s2">"labs/lab-00.html"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Labs"</span><span class="p">,</span><span class="w"> </span><span class="s2">"labs"</span><span class="p">)</span><span class="si">}</span>
+<a id="L-225" name="L-225"></a><span class="s2">      </span><span class="si">{</span><span class="n">nav</span><span class="p">(</span><span class="s2">"code/index.html"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Code"</span><span class="p">,</span><span class="w"> </span><span class="s2">"code"</span><span class="p">)</span><span class="si">}</span>
+<a id="L-226" name="L-226"></a><span class="s2">      &lt;a href="</span><span class="si">{</span><span class="n">REPO</span><span class="si">}</span><span class="s2">"&gt;GitHub&lt;/a&gt;</span>
+<a id="L-227" name="L-227"></a><span class="s2">    &lt;/nav&gt;</span>
+<a id="L-228" name="L-228"></a><span class="s2">    &lt;button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"&gt;</span><span class="si">{</span><span class="n">ICON_MOON</span><span class="si">}</span><span class="s2">&lt;/button&gt;</span>
+<a id="L-229" name="L-229"></a><span class="s2">  &lt;/div&gt;</span>
+<a id="L-230" name="L-230"></a><span class="s2">&lt;/header&gt;</span>
+<a id="L-231" name="L-231"></a><span class="si">{</span><span class="n">body</span><span class="si">}</span>
+<a id="L-232" name="L-232"></a><span class="s2">&lt;footer&gt;</span>
+<a id="L-233" name="L-233"></a><span class="s2">  &lt;div class="wrap wide"&gt;</span>
+<a id="L-234" name="L-234"></a><span class="s2">    &lt;span&gt;RetailFlow · AWS data engineering project for DEA-C01&lt;/span&gt;</span>
+<a id="L-235" name="L-235"></a><span class="s2">    &lt;span&gt;&lt;a href="</span><span class="si">{</span><span class="n">REPO</span><span class="si">}</span><span class="s2">"&gt;Source on GitHub&lt;/a&gt; · Synthetic data only, no real customers&lt;/span&gt;</span>
+<a id="L-236" name="L-236"></a><span class="s2">  &lt;/div&gt;</span>
+<a id="L-237" name="L-237"></a><span class="s2">&lt;/footer&gt;</span>
+<a id="L-238" name="L-238"></a><span class="s2">&lt;script src="</span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">assets/tree.js"&gt;&lt;/script&gt;</span>
+<a id="L-239" name="L-239"></a><span class="s2">&lt;script src="</span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">assets/site.js"&gt;&lt;/script&gt;</span>
+<a id="L-240" name="L-240"></a><span class="s2">&lt;/body&gt;</span>
+<a id="L-241" name="L-241"></a><span class="s2">&lt;/html&gt;</span>
+<a id="L-242" name="L-242"></a><span class="s2">"""</span>
+<a id="L-243" name="L-243"></a>
+<a id="L-244" name="L-244"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">lab_sidebar</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">page</span><span class="p">,</span> <span class="n">current</span><span class="p">,</span> <span class="n">toc</span><span class="p">):</span>
+<a id="L-245" name="L-245"></a>        <span class="n">items</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="L-246" name="L-246"></a>        <span class="k">for</span> <span class="n">lab</span> <span class="ow">in</span> <span class="n">LABS</span><span class="p">:</span>
+<a id="L-247" name="L-247"></a>            <span class="n">here</span> <span class="o">=</span> <span class="s1">' aria-current="page"'</span> <span class="k">if</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span> <span class="o">==</span> <span class="n">current</span> <span class="k">else</span> <span class="s2">""</span>
+<a id="L-248" name="L-248"></a>            <span class="n">items</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+<a id="L-249" name="L-249"></a>                <span class="sa">f</span><span class="s1">'&lt;li&gt;&lt;a href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">lab_page</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]))</span><span class="si">}</span><span class="s1">"</span><span class="si">{</span><span class="n">here</span><span class="si">}</span><span class="s1">&gt;&lt;span class="n"&gt;</span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span><span class="si">}</span><span class="s1">&lt;/span&gt;'</span>
+<a id="L-250" name="L-250"></a>                <span class="sa">f</span><span class="s1">'&lt;span class="t"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"title"</span><span class="p">])</span><span class="si">}</span><span class="s1">&lt;/span&gt;&lt;span class="dot </span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"badge"</span><span class="p">]</span><span class="si">}</span><span class="s1">"&gt;&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;'</span>
+<a id="L-251" name="L-251"></a>            <span class="p">)</span>
+<a id="L-252" name="L-252"></a>        <span class="n">toc_html</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;li&gt;&lt;a href="#</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">anchor</span><span class="p">)</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/a&gt;&lt;/li&gt;'</span> <span class="k">for</span> <span class="n">anchor</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">toc</span><span class="p">)</span>
+<a id="L-253" name="L-253"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"""&lt;details class="side" open&gt;</span>
+<a id="L-254" name="L-254"></a><span class="s2">  &lt;summary&gt;All labs and sections&lt;/summary&gt;</span>
+<a id="L-255" name="L-255"></a><span class="s2">  &lt;nav aria-label="Labs"&gt;</span>
+<a id="L-256" name="L-256"></a><span class="s2">    &lt;h4&gt;Labs&lt;/h4&gt;</span>
+<a id="L-257" name="L-257"></a><span class="s2">    &lt;ol class="lab-list"&gt;</span><span class="si">{</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/ol&gt;</span>
+<a id="L-258" name="L-258"></a><span class="s2">    &lt;h4&gt;On this page&lt;/h4&gt;</span>
+<a id="L-259" name="L-259"></a><span class="s2">    &lt;ul class="toc"&gt;&lt;li&gt;&lt;a href="#files"&gt;Files&lt;/a&gt;&lt;/li&gt;</span><span class="si">{</span><span class="n">toc_html</span><span class="si">}</span><span class="s2">&lt;/ul&gt;</span>
+<a id="L-260" name="L-260"></a><span class="s2">  &lt;/nav&gt;</span>
+<a id="L-261" name="L-261"></a><span class="s2">&lt;/details&gt;"""</span>
+<a id="L-262" name="L-262"></a>
+<a id="L-263" name="L-263"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">file_list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">page</span><span class="p">,</span> <span class="n">paths</span><span class="p">):</span>
+<a id="L-264" name="L-264"></a>        <span class="n">groups</span> <span class="o">=</span> <span class="p">{}</span>
+<a id="L-265" name="L-265"></a>        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
+<a id="L-266" name="L-266"></a>            <span class="n">groups</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"."</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="L-267" name="L-267"></a>        <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="L-268" name="L-268"></a>        <span class="k">for</span> <span class="n">folder</span><span class="p">,</span> <span class="n">items</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="L-269" name="L-269"></a>            <span class="n">links</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+<a id="L-270" name="L-270"></a>                <span class="sa">f</span><span class="s1">'&lt;li&gt;&lt;a href="</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">code_page</span><span class="p">(</span><span class="n">p</span><span class="p">)))</span><span class="si">}</span><span class="s1">"&gt;&lt;span class="ext"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">(</span><span class="n">p</span><span class="p">))</span><span class="si">}</span><span class="s1">&lt;/span&gt;'</span>
+<a id="L-271" name="L-271"></a>                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">p</span><span class="p">))</span><span class="si">}</span><span class="s2">&lt;/a&gt;&lt;/li&gt;"</span>
+<a id="L-272" name="L-272"></a>                <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">items</span>
+<a id="L-273" name="L-273"></a>            <span class="p">)</span>
+<a id="L-274" name="L-274"></a>            <span class="n">folder_link</span> <span class="o">=</span> <span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="s2">"code/index.html"</span><span class="p">)</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">"#</span><span class="si">{</span><span class="n">folder</span><span class="si">}</span><span class="s2">/"</span>
+<a id="L-275" name="L-275"></a>            <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+<a id="L-276" name="L-276"></a>                <span class="sa">f</span><span class="s1">'&lt;div class="file-group"&gt;&lt;a class="folder" href="</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">folder_link</span><span class="p">)</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span><span class="si">}</span><span class="s1">/&lt;/a&gt;'</span>
+<a id="L-277" name="L-277"></a>                <span class="sa">f</span><span class="s2">"&lt;ul&gt;</span><span class="si">{</span><span class="n">links</span><span class="si">}</span><span class="s2">&lt;/ul&gt;&lt;/div&gt;"</span>
+<a id="L-278" name="L-278"></a>            <span class="p">)</span>
+<a id="L-279" name="L-279"></a>        <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+<a id="L-280" name="L-280"></a>
+<a id="L-281" name="L-281"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">lang</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+<a id="L-282" name="L-282"></a>        <span class="n">name</span> <span class="o">=</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="L-283" name="L-283"></a>        <span class="k">if</span> <span class="s2">"."</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">name</span><span class="p">:</span>
+<a id="L-284" name="L-284"></a>            <span class="k">return</span> <span class="s2">"Text"</span>
+<a id="L-285" name="L-285"></a>        <span class="k">return</span> <span class="n">LANG_NAMES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"."</span> <span class="o">+</span> <span class="n">name</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="n">name</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">())</span>
+<a id="L-286" name="L-286"></a>
+<a id="L-287" name="L-287"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">build_lab</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<a id="L-288" name="L-288"></a>        <span class="n">lab</span> <span class="o">=</span> <span class="n">LABS</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+<a id="L-289" name="L-289"></a>        <span class="n">page</span> <span class="o">=</span> <span class="n">lab_page</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">])</span>
+<a id="L-290" name="L-290"></a>        <span class="n">text</span> <span class="o">=</span> <span class="p">(</span><span class="n">ROOT</span> <span class="o">/</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"brief"</span><span class="p">])</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="L-291" name="L-291"></a>        <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s*#\s+(.+)\n"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+<a id="L-292" name="L-292"></a>        <span class="n">title</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">if</span> <span class="n">match</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"Lab </span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s1">'num'</span><span class="p">]</span><span class="si">}</span><span class="s2"> — </span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s1">'title'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+<a id="L-293" name="L-293"></a>        <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
+<a id="L-294" name="L-294"></a>            <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">match</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="p">:]</span>
+<a id="L-295" name="L-295"></a>        <span class="n">brief_html</span><span class="p">,</span> <span class="n">toc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">render_markdown</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"brief"</span><span class="p">],</span> <span class="n">page</span><span class="p">)</span>
+<a id="L-296" name="L-296"></a>        <span class="n">chips</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;span class="chip"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/span&gt;'</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"services"</span><span class="p">])</span>
+<a id="L-297" name="L-297"></a>        <span class="n">chips</span> <span class="o">+=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;span class="chip local"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/span&gt;'</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"local"</span><span class="p">])</span>
+<a id="L-298" name="L-298"></a>        <span class="n">prev_lab</span> <span class="o">=</span> <span class="n">LABS</span><span class="p">[</span><span class="n">index</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">index</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="L-299" name="L-299"></a>        <span class="n">next_lab</span> <span class="o">=</span> <span class="n">LABS</span><span class="p">[</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">LABS</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="L-300" name="L-300"></a>        <span class="n">pager</span> <span class="o">=</span> <span class="s1">'&lt;nav class="pager" aria-label="Previous and next lab"&gt;'</span>
+<a id="L-301" name="L-301"></a>        <span class="n">pager</span> <span class="o">+=</span> <span class="p">(</span>
+<a id="L-302" name="L-302"></a>            <span class="sa">f</span><span class="s1">'&lt;a class="prev" href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">lab_page</span><span class="p">(</span><span class="n">prev_lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]))</span><span class="si">}</span><span class="s1">"&gt;&lt;small&gt;Previous&lt;/small&gt;'</span>
+<a id="L-303" name="L-303"></a>            <span class="sa">f</span><span class="s1">'Lab </span><span class="si">{</span><span class="n">prev_lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span><span class="si">}</span><span class="s1"> · </span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">prev_lab</span><span class="p">[</span><span class="s2">"title"</span><span class="p">])</span><span class="si">}</span><span class="s1">&lt;/a&gt;'</span>
+<a id="L-304" name="L-304"></a>            <span class="k">if</span> <span class="n">prev_lab</span>
+<a id="L-305" name="L-305"></a>            <span class="k">else</span> <span class="s2">"&lt;span&gt;&lt;/span&gt;"</span>
+<a id="L-306" name="L-306"></a>        <span class="p">)</span>
+<a id="L-307" name="L-307"></a>        <span class="n">pager</span> <span class="o">+=</span> <span class="p">(</span>
+<a id="L-308" name="L-308"></a>            <span class="sa">f</span><span class="s1">'&lt;a class="next" href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">lab_page</span><span class="p">(</span><span class="n">next_lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]))</span><span class="si">}</span><span class="s1">"&gt;&lt;small&gt;Next&lt;/small&gt;'</span>
+<a id="L-309" name="L-309"></a>            <span class="sa">f</span><span class="s1">'Lab </span><span class="si">{</span><span class="n">next_lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span><span class="si">}</span><span class="s1"> · </span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">next_lab</span><span class="p">[</span><span class="s2">"title"</span><span class="p">])</span><span class="si">}</span><span class="s1">&lt;/a&gt;'</span>
+<a id="L-310" name="L-310"></a>            <span class="k">if</span> <span class="n">next_lab</span>
+<a id="L-311" name="L-311"></a>            <span class="k">else</span> <span class="s2">"&lt;span&gt;&lt;/span&gt;"</span>
+<a id="L-312" name="L-312"></a>        <span class="p">)</span>
+<a id="L-313" name="L-313"></a>        <span class="n">pager</span> <span class="o">+=</span> <span class="s2">"&lt;/nav&gt;"</span>
+<a id="L-314" name="L-314"></a>        <span class="n">brief_link</span> <span class="o">=</span> <span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">code_page</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"brief"</span><span class="p">]))</span>
+<a id="L-315" name="L-315"></a>        <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""&lt;div class="wrap wide doc"&gt;</span>
+<a id="L-316" name="L-316"></a><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">lab_sidebar</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">],</span><span class="w"> </span><span class="n">toc</span><span class="p">)</span><span class="si">}</span>
+<a id="L-317" name="L-317"></a><span class="s2">&lt;main class="doc-main"&gt;</span>
+<a id="L-318" name="L-318"></a><span class="s2">  &lt;nav class="crumbs" aria-label="Breadcrumb"&gt;&lt;a href="../index.html"&gt;Home&lt;/a&gt;&lt;span&gt;/&lt;/span&gt;&lt;a href="../index.html#labs"&gt;Labs&lt;/a&gt;&lt;span&gt;/&lt;/span&gt;Lab </span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span><span class="si">}</span><span class="s2">&lt;/nav&gt;</span>
+<a id="L-319" name="L-319"></a><span class="s2">  &lt;header class="lab-head"&gt;</span>
+<a id="L-320" name="L-320"></a><span class="s2">    &lt;div class="lab-top"&gt;&lt;span class="lab-num big"&gt;</span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span><span class="si">}</span><span class="s2">&lt;/span&gt;&lt;span class="badge </span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"badge"</span><span class="p">]</span><span class="si">}</span><span class="s2">"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"status"</span><span class="p">])</span><span class="si">}</span><span class="s2">&lt;/span&gt;&lt;/div&gt;</span>
+<a id="L-321" name="L-321"></a><span class="s2">    &lt;h1&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/h1&gt;</span>
+<a id="L-322" name="L-322"></a><span class="s2">    &lt;p class="lead"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"summary"</span><span class="p">])</span><span class="si">}</span><span class="s2">&lt;/p&gt;</span>
+<a id="L-323" name="L-323"></a><span class="s2">    &lt;div class="chips"&gt;</span><span class="si">{</span><span class="n">chips</span><span class="si">}</span><span class="s2">&lt;/div&gt;</span>
+<a id="L-324" name="L-324"></a><span class="s2">  &lt;/header&gt;</span>
+<a id="L-325" name="L-325"></a><span class="s2">  &lt;section class="files-card" id="files"&gt;</span>
+<a id="L-326" name="L-326"></a><span class="s2">    &lt;div class="files-head"&gt;&lt;h2&gt;Files&lt;/h2&gt;&lt;a href="</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">brief_link</span><span class="p">)</span><span class="si">}</span><span class="s2">"&gt;Brief source&lt;/a&gt;&lt;/div&gt;</span>
+<a id="L-327" name="L-327"></a><span class="s2">    </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">file_list</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">lab_files</span><span class="p">[</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]])</span><span class="si">}</span>
+<a id="L-328" name="L-328"></a><span class="s2">  &lt;/section&gt;</span>
+<a id="L-329" name="L-329"></a><span class="s2">  &lt;article class="prose"&gt;</span>
+<a id="L-330" name="L-330"></a><span class="si">{</span><span class="n">brief_html</span><span class="si">}</span>
+<a id="L-331" name="L-331"></a><span class="s2">  &lt;/article&gt;</span>
+<a id="L-332" name="L-332"></a><span class="s2">  </span><span class="si">{</span><span class="n">pager</span><span class="si">}</span>
+<a id="L-333" name="L-333"></a><span class="s2">&lt;/main&gt;</span>
+<a id="L-334" name="L-334"></a><span class="s2">&lt;/div&gt;"""</span>
+<a id="L-335" name="L-335"></a>        <span class="n">out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">layout</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Lab </span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s1">'num'</span><span class="p">]</span><span class="si">}</span><span class="s2"> · </span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s1">'title'</span><span class="p">]</span><span class="si">}</span><span class="s2"> · RetailFlow"</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"summary"</span><span class="p">],</span> <span class="s2">"labs"</span><span class="p">)</span>
+<a id="L-336" name="L-336"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>
+<a id="L-337" name="L-337"></a>
+<a id="L-338" name="L-338"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">build_code</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+<a id="L-339" name="L-339"></a>        <span class="n">page</span> <span class="o">=</span> <span class="n">code_page</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="L-340" name="L-340"></a>        <span class="n">text</span> <span class="o">=</span> <span class="p">(</span><span class="n">ROOT</span> <span class="o">/</span> <span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="L-341" name="L-341"></a>        <span class="n">parts</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<a id="L-342" name="L-342"></a>        <span class="n">crumbs</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'&lt;a href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="s2">"code/index.html"</span><span class="p">)</span><span class="si">}</span><span class="s1">"&gt;code&lt;/a&gt;'</span><span class="p">]</span>
+<a id="L-343" name="L-343"></a>        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
+<a id="L-344" name="L-344"></a>            <span class="n">folder</span> <span class="o">=</span> <span class="s2">"/"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">[:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
+<a id="L-345" name="L-345"></a>            <span class="n">crumbs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;a href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="s2">"code/index.html"</span><span class="p">)</span><span class="si">}</span><span class="s1">#</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span><span class="si">}</span><span class="s1">/"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="si">}</span><span class="s1">&lt;/a&gt;'</span><span class="p">)</span>
+<a id="L-346" name="L-346"></a>        <span class="n">crumbs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"&lt;b&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="si">}</span><span class="s2">&lt;/b&gt;"</span><span class="p">)</span>
+<a id="L-347" name="L-347"></a>        <span class="n">lines</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="n">text</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">text</span> <span class="k">else</span> <span class="mi">1</span><span class="p">)</span>
+<a id="L-348" name="L-348"></a>        <span class="n">labs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">used_in</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">[])</span>
+<a id="L-349" name="L-349"></a>        <span class="n">lab_links</span> <span class="o">=</span> <span class="p">(</span>
+<a id="L-350" name="L-350"></a>            <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;a class="chip" href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">lab_page</span><span class="p">(</span><span class="n">n</span><span class="p">))</span><span class="si">}</span><span class="s1">"&gt;Lab </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">&lt;/a&gt;'</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">labs</span><span class="p">)</span>
+<a id="L-351" name="L-351"></a>            <span class="ow">or</span> <span class="s1">'&lt;span class="muted"&gt;Shared&lt;/span&gt;'</span>
+<a id="L-352" name="L-352"></a>        <span class="p">)</span>
+<a id="L-353" name="L-353"></a>        <span class="n">github</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">REPO</span><span class="si">}</span><span class="s2">/blob/</span><span class="si">{</span><span class="n">BRANCH</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+<a id="L-354" name="L-354"></a>        <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".md"</span><span class="p">):</span>
+<a id="L-355" name="L-355"></a>            <span class="n">content</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">render_markdown</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">page</span><span class="p">)</span>
+<a id="L-356" name="L-356"></a>            <span class="k">if</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">brief_to_lab</span><span class="p">:</span>
+<a id="L-357" name="L-357"></a>                <span class="n">lab_url</span> <span class="o">=</span> <span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">lab_page</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">brief_to_lab</span><span class="p">[</span><span class="n">path</span><span class="p">]))</span>
+<a id="L-358" name="L-358"></a>                <span class="n">content</span> <span class="o">=</span> <span class="p">(</span>
+<a id="L-359" name="L-359"></a>                    <span class="sa">f</span><span class="s1">'&lt;p class="note"&gt;This is the lab brief. &lt;a href="</span><span class="si">{</span><span class="n">lab_url</span><span class="si">}</span><span class="s1">"&gt;Open the lab page&lt;/a&gt;&lt;/p&gt;'</span> <span class="o">+</span> <span class="n">content</span>
+<a id="L-360" name="L-360"></a>                <span class="p">)</span>
+<a id="L-361" name="L-361"></a>            <span class="n">source</span> <span class="o">=</span> <span class="n">highlight</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">get_lexer</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">code_formatter</span><span class="p">())</span>
+<a id="L-362" name="L-362"></a>            <span class="n">viewer</span> <span class="o">=</span> <span class="p">(</span>
+<a id="L-363" name="L-363"></a>                <span class="sa">f</span><span class="s1">'&lt;article class="prose"&gt;</span><span class="si">{</span><span class="n">content</span><span class="si">}</span><span class="s1">&lt;/article&gt;'</span>
+<a id="L-364" name="L-364"></a>                <span class="sa">f</span><span class="s1">'&lt;details class="raw"&gt;&lt;summary&gt;Markdown source&lt;/summary&gt;&lt;div class="code-scroll"&gt;</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s1">&lt;/div&gt;&lt;/details&gt;'</span>
+<a id="L-365" name="L-365"></a>            <span class="p">)</span>
+<a id="L-366" name="L-366"></a>        <span class="k">else</span><span class="p">:</span>
+<a id="L-367" name="L-367"></a>            <span class="n">viewer</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'&lt;div class="code-scroll"&gt;</span><span class="si">{</span><span class="n">highlight</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">get_lexer</span><span class="p">(</span><span class="n">path</span><span class="p">),</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">code_formatter</span><span class="p">())</span><span class="si">}</span><span class="s1">&lt;/div&gt;'</span>
+<a id="L-368" name="L-368"></a>        <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""&lt;div class="wrap wide doc"&gt;</span>
+<a id="L-369" name="L-369"></a><span class="s2">&lt;details class="side" open&gt;</span>
+<a id="L-370" name="L-370"></a><span class="s2">  &lt;summary&gt;Browse files&lt;/summary&gt;</span>
+<a id="L-371" name="L-371"></a><span class="s2">  &lt;nav aria-label="Files"&gt;</span>
+<a id="L-372" name="L-372"></a><span class="s2">    &lt;input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files"&gt;</span>
+<a id="L-373" name="L-373"></a><span class="s2">    &lt;div class="tree" data-current="</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="si">}</span><span class="s2">"&gt;&lt;/div&gt;</span>
+<a id="L-374" name="L-374"></a><span class="s2">  &lt;/nav&gt;</span>
+<a id="L-375" name="L-375"></a><span class="s2">&lt;/details&gt;</span>
+<a id="L-376" name="L-376"></a><span class="s2">&lt;main class="doc-main"&gt;</span>
+<a id="L-377" name="L-377"></a><span class="s2">  &lt;nav class="crumbs path" aria-label="Breadcrumb"&gt;</span><span class="si">{</span><span class="s1">'&lt;span&gt;/&lt;/span&gt;'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">crumbs</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/nav&gt;</span>
+<a id="L-378" name="L-378"></a><span class="s2">  &lt;div class="code-card"&gt;</span>
+<a id="L-379" name="L-379"></a><span class="s2">    &lt;div class="code-bar"&gt;</span>
+<a id="L-380" name="L-380"></a><span class="s2">      &lt;span class="ext"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">(</span><span class="n">path</span><span class="p">))</span><span class="si">}</span><span class="s2">&lt;/span&gt;</span>
+<a id="L-381" name="L-381"></a><span class="s2">      &lt;span class="muted"&gt;</span><span class="si">{</span><span class="n">lines</span><span class="si">}</span><span class="s2"> lines&lt;/span&gt;</span>
+<a id="L-382" name="L-382"></a><span class="s2">      &lt;span class="used"&gt;</span><span class="si">{</span><span class="n">lab_links</span><span class="si">}</span><span class="s2">&lt;/span&gt;</span>
+<a id="L-383" name="L-383"></a><span class="s2">      &lt;a class="gh" href="</span><span class="si">{</span><span class="n">github</span><span class="si">}</span><span class="s2">"&gt;View on GitHub&lt;/a&gt;</span>
+<a id="L-384" name="L-384"></a><span class="s2">    &lt;/div&gt;</span>
+<a id="L-385" name="L-385"></a><span class="s2">    </span><span class="si">{</span><span class="n">viewer</span><span class="si">}</span>
+<a id="L-386" name="L-386"></a><span class="s2">  &lt;/div&gt;</span>
+<a id="L-387" name="L-387"></a><span class="s2">&lt;/main&gt;</span>
+<a id="L-388" name="L-388"></a><span class="s2">&lt;/div&gt;"""</span>
+<a id="L-389" name="L-389"></a>        <span class="n">out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">layout</span><span class="p">(</span>
+<a id="L-390" name="L-390"></a>            <span class="n">page</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> · RetailFlow code"</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Source of </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> in the RetailFlow project."</span><span class="p">,</span> <span class="s2">"code"</span>
+<a id="L-391" name="L-391"></a>        <span class="p">)</span>
+<a id="L-392" name="L-392"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>
+<a id="L-393" name="L-393"></a>
+<a id="L-394" name="L-394"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">code_formatter</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="L-395" name="L-395"></a>        <span class="k">return</span> <span class="n">HtmlFormatter</span><span class="p">(</span><span class="n">linenos</span><span class="o">=</span><span class="s2">"table"</span><span class="p">,</span> <span class="n">lineanchors</span><span class="o">=</span><span class="s2">"L"</span><span class="p">,</span> <span class="n">anchorlinenos</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cssclass</span><span class="o">=</span><span class="s2">"hl"</span><span class="p">,</span> <span class="n">wrapcode</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="L-396" name="L-396"></a>
+<a id="L-397" name="L-397"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">build_code_index</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="L-398" name="L-398"></a>        <span class="n">page</span> <span class="o">=</span> <span class="s2">"code/index.html"</span>
+<a id="L-399" name="L-399"></a>        <span class="n">by_lab</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+<a id="L-400" name="L-400"></a>            <span class="sa">f</span><span class="s1">'&lt;li&gt;&lt;a href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">lab_page</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]))</span><span class="si">}</span><span class="s1">"&gt;&lt;span class="n"&gt;</span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span><span class="si">}</span><span class="s1">&lt;/span&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"title"</span><span class="p">])</span><span class="si">}</span><span class="s1">&lt;/a&gt;'</span>
+<a id="L-401" name="L-401"></a>            <span class="sa">f</span><span class="s1">'&lt;span class="muted"&gt;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lab_files</span><span class="p">[</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]])</span><span class="si">}</span><span class="s1"> files&lt;/span&gt;&lt;/li&gt;'</span>
+<a id="L-402" name="L-402"></a>            <span class="k">for</span> <span class="n">lab</span> <span class="ow">in</span> <span class="n">LABS</span>
+<a id="L-403" name="L-403"></a>        <span class="p">)</span>
+<a id="L-404" name="L-404"></a>        <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""&lt;div class="wrap wide"&gt;</span>
+<a id="L-405" name="L-405"></a><span class="s2">&lt;main class="browse"&gt;</span>
+<a id="L-406" name="L-406"></a><span class="s2">  &lt;nav class="crumbs" aria-label="Breadcrumb"&gt;&lt;a href="../index.html"&gt;Home&lt;/a&gt;&lt;span&gt;/&lt;/span&gt;Code&lt;/nav&gt;</span>
+<a id="L-407" name="L-407"></a><span class="s2">  &lt;h1&gt;Code browser&lt;/h1&gt;</span>
+<a id="L-408" name="L-408"></a><span class="s2">  &lt;p class="lead"&gt;Every template, script, job and query in the project (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">files</span><span class="p">)</span><span class="si">}</span><span class="s2"> files). Pick a file to read it here with syntax highlighting, or start from a lab.&lt;/p&gt;</span>
+<a id="L-409" name="L-409"></a><span class="s2">  &lt;div class="browse-grid"&gt;</span>
+<a id="L-410" name="L-410"></a><span class="s2">    &lt;section class="card"&gt;</span>
+<a id="L-411" name="L-411"></a><span class="s2">      &lt;input class="tree-filter" type="search" placeholder="Filter files, e.g. glue or .sql" aria-label="Filter files"&gt;</span>
+<a id="L-412" name="L-412"></a><span class="s2">      &lt;div class="tree open-all" data-current=""&gt;&lt;/div&gt;</span>
+<a id="L-413" name="L-413"></a><span class="s2">    &lt;/section&gt;</span>
+<a id="L-414" name="L-414"></a><span class="s2">    &lt;aside class="card"&gt;</span>
+<a id="L-415" name="L-415"></a><span class="s2">      &lt;h3&gt;Files by lab&lt;/h3&gt;</span>
+<a id="L-416" name="L-416"></a><span class="s2">      &lt;ol class="by-lab"&gt;</span><span class="si">{</span><span class="n">by_lab</span><span class="si">}</span><span class="s2">&lt;/ol&gt;</span>
+<a id="L-417" name="L-417"></a><span class="s2">    &lt;/aside&gt;</span>
+<a id="L-418" name="L-418"></a><span class="s2">  &lt;/div&gt;</span>
+<a id="L-419" name="L-419"></a><span class="s2">&lt;/main&gt;</span>
+<a id="L-420" name="L-420"></a><span class="s2">&lt;/div&gt;"""</span>
+<a id="L-421" name="L-421"></a>        <span class="n">out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">layout</span><span class="p">(</span>
+<a id="L-422" name="L-422"></a>            <span class="n">page</span><span class="p">,</span> <span class="s2">"Code browser · RetailFlow"</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="s2">"Browse every file in the RetailFlow project."</span><span class="p">,</span> <span class="s2">"code"</span>
+<a id="L-423" name="L-423"></a>        <span class="p">)</span>
+<a id="L-424" name="L-424"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>
+<a id="L-425" name="L-425"></a>
+<a id="L-426" name="L-426"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">build_tree</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="L-427" name="L-427"></a>        <span class="n">data</span> <span class="o">=</span> <span class="p">{</span>
+<a id="L-428" name="L-428"></a>            <span class="s2">"files"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">files</span><span class="p">,</span>
+<a id="L-429" name="L-429"></a>            <span class="s2">"labs"</span><span class="p">:</span> <span class="p">{</span><span class="n">path</span><span class="p">:</span> <span class="n">nums</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">nums</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">used_in</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_set</span><span class="p">},</span>
+<a id="L-430" name="L-430"></a>        <span class="p">}</span>
+<a id="L-431" name="L-431"></a>        <span class="n">script</span> <span class="o">=</span> <span class="s2">"window.RF_TREE = "</span> <span class="o">+</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">separators</span><span class="o">=</span><span class="p">(</span><span class="s2">","</span><span class="p">,</span> <span class="s2">":"</span><span class="p">))</span> <span class="o">+</span> <span class="s2">";</span><span class="se">\n</span><span class="s2">"</span>
+<a id="L-432" name="L-432"></a>        <span class="p">(</span><span class="n">DOCS</span> <span class="o">/</span> <span class="s2">"assets"</span> <span class="o">/</span> <span class="s2">"tree.js"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">script</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<a id="L-433" name="L-433"></a>
+<a id="L-434" name="L-434"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">style_defs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">style</span><span class="p">,</span> <span class="n">prefix</span><span class="p">):</span>
+<a id="L-435" name="L-435"></a>        <span class="n">defs</span> <span class="o">=</span> <span class="n">HtmlFormatter</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="n">style</span><span class="p">)</span><span class="o">.</span><span class="n">get_style_defs</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span>
+<a id="L-436" name="L-436"></a>        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">defs</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">" ."</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"linenos"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">line</span><span class="p">)</span>
+<a id="L-437" name="L-437"></a>
+<a id="L-438" name="L-438"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">build_pygments_css</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="L-439" name="L-439"></a>        <span class="n">light</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">style_defs</span><span class="p">(</span><span class="s2">"default"</span><span class="p">,</span> <span class="s2">".hl"</span><span class="p">)</span>
+<a id="L-440" name="L-440"></a>        <span class="n">dark_rules</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">style_defs</span><span class="p">(</span><span class="s2">"github-dark"</span><span class="p">,</span> <span class="s1">':root[data-theme="dark"] .hl'</span><span class="p">)</span>
+<a id="L-441" name="L-441"></a>        <span class="n">dark_media</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">style_defs</span><span class="p">(</span><span class="s2">"github-dark"</span><span class="p">,</span> <span class="s1">':root:not([data-theme="light"]) .hl'</span><span class="p">)</span>
+<a id="L-442" name="L-442"></a>        <span class="n">css</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+<a id="L-443" name="L-443"></a>            <span class="p">[</span>
+<a id="L-444" name="L-444"></a>                <span class="n">light</span><span class="p">,</span>
+<a id="L-445" name="L-445"></a>                <span class="n">dark_rules</span><span class="p">,</span>
+<a id="L-446" name="L-446"></a>                <span class="s2">"@media (prefers-color-scheme: dark) {"</span><span class="p">,</span>
+<a id="L-447" name="L-447"></a>                <span class="n">dark_media</span><span class="p">,</span>
+<a id="L-448" name="L-448"></a>                <span class="s2">"}"</span><span class="p">,</span>
+<a id="L-449" name="L-449"></a>                <span class="s2">".hl, .hl pre, .hl td, .hl span { background: transparent; }"</span><span class="p">,</span>
+<a id="L-450" name="L-450"></a>                <span class="s2">""</span><span class="p">,</span>
+<a id="L-451" name="L-451"></a>            <span class="p">]</span>
+<a id="L-452" name="L-452"></a>        <span class="p">)</span>
+<a id="L-453" name="L-453"></a>        <span class="p">(</span><span class="n">DOCS</span> <span class="o">/</span> <span class="s2">"assets"</span> <span class="o">/</span> <span class="s2">"pygments.css"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">css</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<a id="L-454" name="L-454"></a>
+<a id="L-455" name="L-455"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">build_index_cards</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="L-456" name="L-456"></a>        <span class="n">index</span> <span class="o">=</span> <span class="n">DOCS</span> <span class="o">/</span> <span class="s2">"index.html"</span>
+<a id="L-457" name="L-457"></a>        <span class="n">text</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="L-458" name="L-458"></a>        <span class="n">cards</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="L-459" name="L-459"></a>        <span class="k">for</span> <span class="n">lab</span> <span class="ow">in</span> <span class="n">LABS</span><span class="p">:</span>
+<a id="L-460" name="L-460"></a>            <span class="n">page</span> <span class="o">=</span> <span class="s2">"index.html"</span>
+<a id="L-461" name="L-461"></a>            <span class="n">links</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="L-462" name="L-462"></a>            <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"files"</span><span class="p">][:</span><span class="mi">2</span><span class="p">]:</span>
+<a id="L-463" name="L-463"></a>                <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">):</span>
+<a id="L-464" name="L-464"></a>                    <span class="n">label</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"/"</span>
+<a id="L-465" name="L-465"></a>                    <span class="n">href</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"code/index.html#</span><span class="si">{</span><span class="n">entry</span><span class="si">}</span><span class="s2">"</span>
+<a id="L-466" name="L-466"></a>                <span class="k">else</span><span class="p">:</span>
+<a id="L-467" name="L-467"></a>                    <span class="n">label</span> <span class="o">=</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
+<a id="L-468" name="L-468"></a>                    <span class="n">href</span> <span class="o">=</span> <span class="n">code_page</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
+<a id="L-469" name="L-469"></a>                <span class="n">links</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;a href="</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">href</span><span class="p">)</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">label</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/a&gt;'</span><span class="p">)</span>
+<a id="L-470" name="L-470"></a>            <span class="n">chips</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;span class="chip"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/span&gt;'</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"services"</span><span class="p">])</span>
+<a id="L-471" name="L-471"></a>            <span class="n">chips</span> <span class="o">+=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;span class="chip local"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/span&gt;'</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">lab</span><span class="p">[</span><span class="s2">"local"</span><span class="p">])</span>
+<a id="L-472" name="L-472"></a>            <span class="n">cards</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+<a id="L-473" name="L-473"></a>                <span class="sa">f</span><span class="s2">"""        &lt;article class="lab" data-tags="</span><span class="si">{</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"tags"</span><span class="p">])</span><span class="si">}</span><span class="s2">"&gt;</span>
+<a id="L-474" name="L-474"></a><span class="s2">          &lt;div class="lab-top"&gt;&lt;span class="lab-num"&gt;</span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]</span><span class="si">}</span><span class="s2">&lt;/span&gt;&lt;h3&gt;&lt;a href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">lab_page</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]))</span><span class="si">}</span><span class="s2">"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"title"</span><span class="p">])</span><span class="si">}</span><span class="s2">&lt;/a&gt;&lt;/h3&gt;&lt;span class="badge </span><span class="si">{</span><span class="n">lab</span><span class="p">[</span><span class="s2">"badge"</span><span class="p">]</span><span class="si">}</span><span class="s2">"&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"status"</span><span class="p">])</span><span class="si">}</span><span class="s2">&lt;/span&gt;&lt;/div&gt;</span>
+<a id="L-475" name="L-475"></a><span class="s2">          &lt;p&gt;</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"summary"</span><span class="p">])</span><span class="si">}</span><span class="s2">&lt;/p&gt;</span>
+<a id="L-476" name="L-476"></a><span class="s2">          &lt;div class="chips"&gt;</span><span class="si">{</span><span class="n">chips</span><span class="si">}</span><span class="s2">&lt;/div&gt;</span>
+<a id="L-477" name="L-477"></a><span class="s2">          &lt;div class="files"&gt;</span><span class="si">{</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">links</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;a class="open" href="</span><span class="si">{</span><span class="n">rel</span><span class="p">(</span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="n">lab_page</span><span class="p">(</span><span class="n">lab</span><span class="p">[</span><span class="s2">"num"</span><span class="p">]))</span><span class="si">}</span><span class="s2">"&gt;Open lab →&lt;/a&gt;&lt;/div&gt;</span>
+<a id="L-478" name="L-478"></a><span class="s2">        &lt;/article&gt;"""</span>
+<a id="L-479" name="L-479"></a>            <span class="p">)</span>
+<a id="L-480" name="L-480"></a>        <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="s2">"&lt;!-- labs:start --&gt;"</span><span class="p">,</span> <span class="s2">"&lt;!-- labs:end --&gt;"</span>
+<a id="L-481" name="L-481"></a>        <span class="n">before</span><span class="p">,</span> <span class="n">rest</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<a id="L-482" name="L-482"></a>        <span class="n">_</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="n">rest</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<a id="L-483" name="L-483"></a>        <span class="n">text</span> <span class="o">=</span> <span class="n">before</span> <span class="o">+</span> <span class="n">start</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cards</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">        "</span> <span class="o">+</span> <span class="n">end</span> <span class="o">+</span> <span class="n">after</span>
+<a id="L-484" name="L-484"></a>        <span class="n">index</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<a id="L-485" name="L-485"></a>
+<a id="L-486" name="L-486"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">write</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">page</span><span class="p">,</span> <span class="n">content</span><span class="p">):</span>
+<a id="L-487" name="L-487"></a>        <span class="n">out</span> <span class="o">=</span> <span class="n">DOCS</span> <span class="o">/</span> <span class="n">page</span>
+<a id="L-488" name="L-488"></a>        <span class="n">out</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="L-489" name="L-489"></a>        <span class="n">out</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<a id="L-490" name="L-490"></a>
+<a id="L-491" name="L-491"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="L-492" name="L-492"></a>        <span class="k">for</span> <span class="n">folder</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"labs"</span><span class="p">,</span> <span class="s2">"code"</span><span class="p">):</span>
+<a id="L-493" name="L-493"></a>            <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">DOCS</span> <span class="o">/</span> <span class="n">folder</span><span class="p">,</span> <span class="n">ignore_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="L-494" name="L-494"></a>        <span class="p">(</span><span class="n">DOCS</span> <span class="o">/</span> <span class="s2">"assets"</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="L-495" name="L-495"></a>        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">LABS</span><span class="p">)):</span>
+<a id="L-496" name="L-496"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">build_lab</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+<a id="L-497" name="L-497"></a>        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">files</span><span class="p">:</span>
+<a id="L-498" name="L-498"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">build_code</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="L-499" name="L-499"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">build_code_index</span><span class="p">()</span>
+<a id="L-500" name="L-500"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">build_tree</span><span class="p">()</span>
+<a id="L-501" name="L-501"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">build_pygments_css</span><span class="p">()</span>
+<a id="L-502" name="L-502"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">build_index_cards</span><span class="p">()</span>
+<a id="L-503" name="L-503"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Built </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">LABS</span><span class="p">)</span><span class="si">}</span><span class="s2"> lab pages and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">files</span><span class="p">)</span><span class="si">}</span><span class="s2"> code pages in </span><span class="si">{</span><span class="n">DOCS</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">ROOT</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="L-504" name="L-504"></a>
+<a id="L-505" name="L-505"></a>
+<a id="L-506" name="L-506"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="L-507" name="L-507"></a>    <span class="n">Site</span><span class="p">()</span><span class="o">.</span><span class="n">build</span><span class="p">()</span>
+</code></pre></div></td></tr></table></div>
+</div>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>

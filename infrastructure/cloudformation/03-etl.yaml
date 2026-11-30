@@ -1,0 +1,146 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: RetailFlow Phase 3 - Glue ETL role and bronze-to-silver job
+
+Parameters:
+  Project:
+    Type: String
+    Default: retailflow
+  GlueBronzeToSilverJobName:
+    Type: String
+    Default: retailflow-bronze-to-silver
+  GlueSilverToGoldJobName:
+    Type: String
+    Default: retailflow-silver-to-gold
+
+Resources:
+  GlueJobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-glue-etl-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: glue.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSGlueServiceRole'
+      Policies:
+        - PolicyName: s3-least-privilege
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # ListBucket acts on the BUCKET (needed to list prefixes, e.g. Spark reads and purge_s3_path)
+              - Sid: ListLakeBuckets
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-raw'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-scripts'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-curated'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-analytics'
+              # Object actions act on OBJECTS (bucket/*). Bronze and scripts are read-only.
+              - Sid: ReadRawAndScripts
+                Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-raw/*'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-scripts/*'
+              - Sid: ReadWriteCuratedAndAnalytics
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-curated/*'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-analytics/*'
+
+  GlueBronzeToSilverJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Ref GlueBronzeToSilverJobName
+      Role: !GetAtt GlueJobRole.Arn
+      GlueVersion: '5.0'
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      Timeout: 30
+      MaxRetries: 0
+      Command:
+        Name: glueetl
+        PythonVersion: '3'
+        ScriptLocation: !Sub 's3://${Project}-${AWS::AccountId}-scripts/glue/jobs/bronze_to_silver.py'
+      DefaultArguments:
+        '--job-bookmark-option': job-bookmark-enable
+        '--job-language': python
+        '--extra-py-files': !Sub 's3://${Project}-${AWS::AccountId}-scripts/glue/libs/retailflow_transforms.zip'
+        '--enable-metrics': 'true'
+        '--enable-continuous-cloudwatch-log': 'true'
+        '--RAW_BUCKET': !Sub '${Project}-${AWS::AccountId}-raw'
+        '--CURATED_BUCKET': !Sub '${Project}-${AWS::AccountId}-curated'
+
+  GlueSilverToGoldJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Ref GlueSilverToGoldJobName
+      Role: !GetAtt GlueJobRole.Arn
+      GlueVersion: '5.0'
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      Timeout: 30
+      MaxRetries: 0
+      Command:
+        Name: glueetl
+        PythonVersion: '3'
+        ScriptLocation: !Sub 's3://${Project}-${AWS::AccountId}-scripts/glue/jobs/silver_to_gold.py'
+      DefaultArguments:
+        '--job-bookmark-option': job-bookmark-disable
+        '--job-language': python
+        '--enable-metrics': 'true'
+        '--enable-continuous-cloudwatch-log': 'true'
+        '--ANALYTICS_BUCKET': !Sub '${Project}-${AWS::AccountId}-analytics'
+  
+  RetailFlowGoldDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: retailflow_gold
+        Description: Gold data catalog database for RetailFlow ingestion
+
+  RetailFlowSilverOrdersDQ:
+    Type: AWS::Glue::DataQualityRuleset
+    Properties:
+      Name: retailflow-silver-orders-dq
+      TargetTable:
+        DatabaseName: retailflow_curated
+        TableName: orders
+      Ruleset: |
+        Rules = [
+          IsComplete "order_id",
+          ColumnDataType "order_date" = "STRING",
+
+          IsUnique "order_id",
+
+          ColumnValues "total_amount" between 0.01 and 100000.00,
+          ColumnValues "status" in ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"],
+          ColumnValues "currency" in ["USD", "EUR", "GBP", "INR", "CAD"],
+
+          RowCount between 1 and 50000,
+
+          ColumnValues "payment_method" in ["paypal", "upi", "afterpay", "card"]
+        ]
+
+Outputs:
+  GlueJobRoleArn:
+    Value: !GetAtt GlueJobRole.Arn
+  GlueBronzeToSilverJob:
+    Value: !Ref GlueBronzeToSilverJob
+  GlueSilverToGoldJob:
+    Value: !Ref GlueSilverToGoldJob
+  RetailFlowGoldDatabase:
+    Value: !Ref RetailFlowGoldDatabase

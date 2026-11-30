@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 2 · Glue Catalog + Athena · RetailFlow</title>
+<meta name="description" content="Crawler and classifiers, a workgroup with a scan limit, CTAS to Parquet, partition projection, and Iceberg MERGE with time travel.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html" aria-current="page">Labs</a>
+      <a href="../code/index.html">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>All labs and sections</summary>
+  <nav aria-label="Labs">
+    <h4>Labs</h4>
+    <ol class="lab-list"><li><a href="lab-00.html"><span class="n">0</span><span class="t">Guardrails</span><span class="dot done"></span></a></li><li><a href="lab-01.html"><span class="n">1</span><span class="t">S3 data lake</span><span class="dot done"></span></a></li><li><a href="lab-02.html" aria-current="page"><span class="n">2</span><span class="t">Glue Catalog + Athena</span><span class="dot done"></span></a></li><li><a href="lab-03.html"><span class="n">3</span><span class="t">Batch ETL</span><span class="dot done"></span></a></li><li><a href="lab-04.html"><span class="n">4</span><span class="t">Databases &amp; ingestion</span><span class="dot wip"></span></a></li><li><a href="lab-05.html"><span class="n">5</span><span class="t">Streaming</span><span class="dot built"></span></a></li><li><a href="lab-06.html"><span class="n">6</span><span class="t">Warehouse &amp; lakehouse</span><span class="dot built"></span></a></li><li><a href="lab-07.html"><span class="n">7</span><span class="t">Orchestration</span><span class="dot built"></span></a></li><li><a href="lab-08.html"><span class="n">8</span><span class="t">Security &amp; governance</span><span class="dot built"></span></a></li><li><a href="lab-09.html"><span class="n">9</span><span class="t">Monitoring &amp; troubleshooting</span><span class="dot built"></span></a></li><li><a href="lab-10.html"><span class="n">10</span><span class="t">IaC, CI/CD &amp; BI</span><span class="dot built"></span></a></li><li><a href="lab-11.html"><span class="n">11</span><span class="t">Capstone</span><span class="dot built"></span></a></li></ol>
+    <h4>On this page</h4>
+    <ul class="toc"><li><a href="#files">Files</a></li><li><a href="#scenario">Scenario</a></li><li><a href="#task-1--catalog--workgroup-as-code">Task 1 — Catalog &amp; workgroup as code</a></li><li><a href="#task-2--crawl--explore">Task 2 — Crawl &amp; explore</a></li><li><a href="#task-3--columnar--partitions">Task 3 — Columnar + partitions</a></li><li><a href="#task-4--iceberg">Task 4 — Iceberg</a></li><li><a href="#task-5--exam-notes">Task 5 — Exam notes</a></li><li><a href="#self-check">Self-check</a></li><li><a href="#references">References</a></li></ul>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span><a href="../index.html#labs">Labs</a><span>/</span>Lab 2</nav>
+  <header class="lab-head">
+    <div class="lab-top"><span class="lab-num big">2</span><span class="badge done">Done</span></div>
+    <h1>Lab 2 — Glue Data Catalog + Athena</h1>
+    <p class="lead">Crawler and classifiers, a workgroup with a scan limit, CTAS to Parquet, partition projection, and Iceberg MERGE with time travel.</p>
+    <div class="chips"><span class="chip">Glue Crawler</span><span class="chip">Data Catalog</span><span class="chip">Athena</span><span class="chip">Iceberg</span></div>
+  </header>
+  <section class="files-card" id="files">
+    <div class="files-head"><h2>Files</h2><a href="../code/labs/phase-02-catalog-athena/README.md.html">Brief source</a></div>
+    <div class="file-group"><a class="folder" href="../code/index.html#infrastructure/cloudformation/">infrastructure/cloudformation/</a><ul><li><a href="../code/infrastructure/cloudformation/02-catalog-athena.yaml.html"><span class="ext">YAML</span>02-catalog-athena.yaml</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/analytics/athena/ddl/">src/analytics/athena/ddl/</a><ul><li><a href="../code/src/analytics/athena/ddl/03_partition_management.sql.html"><span class="ext">SQL</span>03_partition_management.sql</a></li><li><a href="../code/src/analytics/athena/ddl/04_iceberg.sql.html"><span class="ext">SQL</span>04_iceberg.sql</a></li><li><a href="../code/src/analytics/athena/ddl/retailflow_curated_orders_parquet.sql.html"><span class="ext">SQL</span>retailflow_curated_orders_parquet.sql</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/setup/">scripts/setup/</a><ul><li><a href="../code/scripts/setup/deploy-phase02.ps1.html"><span class="ext">PowerShell</span>deploy-phase02.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/analytics/athena/">src/analytics/athena/</a><ul><li><a href="../code/src/analytics/athena/run_sql.py.html"><span class="ext">Python</span>run_sql.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/analytics/athena/queries/">src/analytics/athena/queries/</a><ul><li><a href="../code/src/analytics/athena/queries/01_explore.sql.html"><span class="ext">SQL</span>01_explore.sql</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#docs/service-notes/">docs/service-notes/</a><ul><li><a href="../code/docs/service-notes/glue-athena.md.html"><span class="ext">Markdown</span>glue-athena.md</a></li></ul></div>
+  </section>
+  <article class="prose">
+<p><strong>Domain focus:</strong> Data Store Management (26%) · Ingestion &amp; Transformation (34%)
+<strong>Time:</strong> 5–7 hours · <strong>Cost:</strong> &lt; $1 of credits (crawler runs bill per second with a 10-minute minimum ≈ $0.07/run; Athena $5/TB scanned with a 10 MB minimum per query)
+<strong>Prerequisite:</strong> Lab 1 data in the raw bucket</p>
+<h2 id="scenario">Scenario</h2>
+<p>Analysts want SQL over the lake without loading it anywhere. You'll catalog the raw data, give
+analysts a cost-capped Athena workgroup, convert the hot datasets to Parquet, avoid partition
+maintenance with projection, and try an ACID Iceberg table that can be updated in place.</p>
+<blockquote>
+<p>Lake Formation in this account is in IAM-only mode (<code>IAM_ALLOWED_PRINCIPALS</code>), so plain IAM
+permissions work for Glue and Athena. You'll switch that on properly in Phase 8.</p>
+</blockquote>
+<hr />
+<h2 id="task-1--catalog--workgroup-as-code">Task 1 — Catalog &amp; workgroup as code</h2>
+<p>Create <strong><a class="file-ref" href="../code/infrastructure/cloudformation/02-catalog-athena.yaml.html"><code>infrastructure/cloudformation/02-catalog-athena.yaml</code></a></strong>, deployed as stack
+<strong><code>retailflow-02-catalog-athena</code></strong> with a re-runnable <strong><a class="file-ref" href="../code/scripts/setup/deploy-phase02.ps1.html"><code>scripts/setup/deploy-phase02.ps1</code></a></strong>
+(use <code>aws cloudformation deploy</code>, and <code>--capabilities CAPABILITY_NAMED_IAM</code> because you create a role).</p>
+<p>It must create:</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Glue databases <strong><code>retailflow_raw</code></strong> and <strong><code>retailflow_curated</code></strong></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> IAM role <strong><code>retailflow-glue-crawler-role</code></strong>: trusted by <code>glue.amazonaws.com</code>, with the
+<code>AWSGlueServiceRole</code> managed policy plus an inline policy that only allows <strong>reading the raw
+bucket</strong> (<code>s3:GetObject</code> on objects, <code>s3:ListBucket</code> on the bucket). No <code>s3:*</code>, no <code>Resource: &quot;*&quot;</code> for S3.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Glue crawler <strong><code>retailflow-raw-crawler</code></strong> → database <code>retailflow_raw</code>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> One S3 target per dataset: <code>orders/</code>, <code>order_items/</code>, <code>customers/</code>, <code>products/</code>, <code>clickstream/</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>experiments/</code> must <strong>not</strong> become a table</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Schema change policy: update the table in the catalog, <strong>log</strong> (not delete) deleted objects</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> No schedule (run it on demand; scheduling comes in Phase 7)</li>
+</ul>
+</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Athena workgroup <strong><code>retailflow-wg</code></strong>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Results to <code>s3://&lt;athena-results-bucket&gt;/results/</code>, encrypted with SSE_S3</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Enforce workgroup configuration</strong> (clients can't override it)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Per-query data scanned limit = <strong>1 GB</strong></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Publish CloudWatch metrics on</li>
+</ul>
+</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Import bucket names with <code>!ImportValue</code> from your Lab 1 stack exports (fixing the Lab 1 review point), or pass them as parameters. <strong>No hard-coded account IDs.</strong></li>
+</ul>
+<h2 id="task-2--crawl--explore">Task 2 — Crawl &amp; explore</h2>
+<ol>
+<li>Run the crawler (CLI or console), then look at what it created.</li>
+<li>Expect 5 tables in <code>retailflow_raw</code>. Check each one's columns, types and partition keys
+(<code>order_date</code>, <code>ingest_date</code>, <code>year/month/day</code>), and the clickstream <code>struct</code> columns.</li>
+<li>Write <strong><a class="file-ref" href="../code/src/analytics/athena/queries/01_explore.sql.html"><code>src/analytics/athena/queries/01_explore.sql</code></a></strong> with at least these queries, each with a
+comment saying what it found:
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Row counts per table (compare with <code>data/sample/_manifest.json</code>)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Orders: number of exact-duplicate rows</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Orders: rows whose <code>order_ts</code> doesn't parse as a timestamp (<code>try(...)</code> / <code>try_cast</code>)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Clickstream: events per <code>device.type</code>, reading a <strong>nested</strong> field</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Clickstream: why does <code>count(*)</code> differ from the manifest? (hint: malformed JSON lines)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> One query with <code>WHERE order_date = &#x27;2026-11-20&#x27;</code> and the same without it. Record <strong>bytes scanned</strong> for both (query history or <code>aws athena get-query-execution</code>)</li>
+</ul>
+</li>
+</ol>
+<h2 id="task-3--columnar--partitions">Task 3 — Columnar + partitions</h2>
+<p>Save all DDL/DML in <strong><code>src/analytics/athena/ddl/</code></strong>.</p>
+<p><strong>3a. CTAS to Parquet</strong></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>retailflow_curated.orders_parquet</code>: CTAS from raw orders, <code>format=&#x27;PARQUET&#x27;</code>,
+<code>write_compression=&#x27;SNAPPY&#x27;</code>, partitioned by <code>order_date</code>, located under
+<code>s3://&lt;curated-bucket&gt;/ctas/orders_parquet/</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>retailflow_curated.clickstream_parquet</code>: same idea, partitioned by <code>year</code>, <code>month</code>, <code>day</code>,
+and <strong>flatten</strong> <code>device.type</code> and <code>geo.country</code> into top-level columns</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> In <a class="file-ref" href="../code/docs/service-notes/glue-athena.md.html"><code>docs/service-notes/glue-athena.md</code></a>, a table comparing <strong>bytes scanned</strong> and runtime for the same
+2 queries (one full aggregate, one filtered on a single day + 2 columns) on CSV vs Parquet</li>
+</ul>
+<p><strong>3b. Partition projection</strong></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>retailflow_raw.orders_projected</code>: an external table over the <strong>same raw orders location</strong>,
+with partition projection on <code>order_date</code> (type <code>date</code>, a range covering your data,
+<code>storage.location.template</code>). Show that it needs <strong>no</strong> <code>MSCK REPAIR</code> / crawler to see new days.</li>
+</ul>
+<p><strong>3c. Partition management — &quot;a new day arrives&quot;</strong></p>
+<p>Goal: see which tables notice a new S3 folder by themselves and which need help.</p>
+<ol>
+<li>Generate <strong>one extra day</strong> into a temp folder. Never use <code>data/sample</code> for this, and use new order IDs so they don't clash:<pre class="hl"><code><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">data</span><span class="p">\</span><span class="n">generator</span><span class="p">\</span><span class="n">generate_data</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-end-date</span> <span class="n">2026</span><span class="p">-</span><span class="n">11</span><span class="p">-</span><span class="n">21</span> <span class="p">-</span><span class="n">-days</span> <span class="n">1</span> <span class="p">-</span><span class="n">-order-id-start</span> <span class="n">100000</span> <span class="p">-</span><span class="n">-out</span> <span class="nv">$env:TEMP</span><span class="p">\</span><span class="n">retailflow-extra-day</span>
+</code></pre>
+</li>
+<li><strong>Baseline:</strong> for both <code>retailflow_raw.orders</code> (crawler table) and <code>retailflow_raw.orders_projected</code>,
+run <code>SELECT count(*) ... WHERE order_date = &#x27;2026-11-21&#x27;</code> → expect 0. Also run <code>SHOW PARTITIONS</code> on each.</li>
+<li>Upload <strong>only</strong> <code>orders_2026-11-21.csv</code> to <code>orders/order_date=2026-11-21/</code> in the raw bucket (<code>aws s3 cp</code>).</li>
+<li>Repeat the count on both tables. Which one sees the new rows right away? Why?</li>
+<li><strong><code>MSCK REPAIR TABLE</code></strong> on the crawler table → count again.</li>
+<li><strong><code>ALTER TABLE ... DROP PARTITION</code></strong> for that day (to undo step 5), then <strong><code>ALTER TABLE ... ADD PARTITION ... LOCATION</code></strong> → count again.</li>
+<li><em>(Optional, ~$0.07)</em> Drop the partition again and <strong>re-run the crawler</strong> → count again.</li>
+<li>Save the statements in <a class="file-ref" href="../code/src/analytics/athena/ddl/03_partition_management.sql.html"><code>src/analytics/athena/ddl/03_partition_management.sql</code></a> and keep a copy in S3.</li>
+</ol>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> In <a class="file-ref" href="../code/docs/service-notes/glue-athena.md.html"><code>glue-athena.md</code></a>, a table: approach · what you ran · did the new day show up? · speed/cost · when you'd use it in production</li>
+</ul>
+<h2 id="task-4--iceberg">Task 4 — Iceberg</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>retailflow_curated.customers_iceberg</code> with <code>table_type=&#x27;ICEBERG&#x27;</code>, at
+<code>s3://&lt;curated-bucket&gt;/iceberg/customers/</code>, loaded from raw customers <strong>deduplicated</strong> on <code>customer_id</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> A <code>MERGE INTO</code> that upgrades some customers' <code>loyalty_tier</code> and inserts at least one new customer</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> A <code>DELETE</code> of one customer (a &quot;right to be forgotten&quot; request)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Time travel: query the table <strong>as it was before the MERGE</strong> (<code>FOR TIMESTAMP AS OF</code> or <code>FOR VERSION AS OF</code>), and query <code>&quot;customers_iceberg$snapshots&quot;</code></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>OPTIMIZE ... REWRITE DATA USING BIN_PACK</code> and <code>VACUUM</code></li>
+<li>Save the statements in <a class="file-ref" href="../code/src/analytics/athena/ddl/04_iceberg.sql.html"><code>src/analytics/athena/ddl/04_iceberg.sql</code></a></li>
+</ul>
+<h2 id="task-5--exam-notes">Task 5 — Exam notes</h2>
+<p>In <strong><a class="file-ref" href="../code/docs/service-notes/glue-athena.md.html"><code>docs/service-notes/glue-athena.md</code></a></strong> (your measurements from Task 3 go here too), answer:</p>
+<ol>
+<li>What does a crawler do? What are classifiers, and when do you write a custom one?</li>
+<li>Three ways to add partitions to a Hive table in the Glue Catalog. When is each the right choice?</li>
+<li>How is Athena priced? List 5 ways to cut cost and speed up queries.</li>
+<li>What are workgroups for (cost control, isolation, enforcement)? What happens when the scan limit is hit?</li>
+<li>CTAS limits (e.g. partitions per query), and <code>INSERT INTO</code> for more.</li>
+<li>Hive tables vs Iceberg tables: ACID, schema/partition evolution, time travel, hidden partitioning, compaction.</li>
+<li>Athena federated query: what is it, and how does it work (connectors = Lambda)?</li>
+<li>Glue Schema Registry: what problem does it solve, and for which sources?</li>
+</ol>
+<hr />
+<h2 id="self-check">Self-check</h2>
+<p>Check every task's result yourself (console, AWS CLI or Athena), then run:</p>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">utils</span><span class="p">\</span><span class="n">check-costs</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<h2 id="references">References</h2>
+<ul>
+<li>CloudFormation: <code>AWS::Glue::Database</code>, <code>AWS::Glue::Crawler</code>, <code>AWS::Athena::WorkGroup</code>, <code>AWS::IAM::Role</code></li>
+<li>Athena docs: CTAS, partition projection, Iceberg tables (<code>MERGE</code>, <code>OPTIMIZE</code>, <code>VACUUM</code>, time travel)</li>
+<li>Glue docs: crawler exclusions, schema change policy, built-in classifiers</li>
+</ul>
+
+  </article>
+  <nav class="pager" aria-label="Previous and next lab"><a class="prev" href="lab-01.html"><small>Previous</small>Lab 1 · S3 data lake</a><a class="next" href="lab-03.html"><small>Next</small>Lab 3 · Batch ETL</a></nav>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+batcher_errors:
+  log_groups:
+    - /aws/lambda/retailflow-sqs-batcher
+  query: |
+    fields @timestamp, @requestId, @message
+    | filter @message like /ERROR|Exception|Task timed out/
+    | sort @timestamp desc
+    | limit 50
+
+batcher_cold_starts:
+  log_groups:
+    - /aws/lambda/retailflow-sqs-batcher
+  query: |
+    filter @type = "REPORT"
+    | stats count(*) as invocations,
+            sum(ispresent(@initDuration)) as cold_starts,
+            avg(@initDuration) as avg_init_ms,
+            pct(@duration, 95) as p95_duration_ms,
+            max(@maxMemoryUsed / 1000 / 1000) as max_memory_mb
+      by bin(1h)
+
+batcher_partial_failures:
+  log_groups:
+    - /aws/lambda/retailflow-sqs-batcher
+  query: |
+    fields @timestamp, @message
+    | filter @message like /batchItemFailures|invalid|rejected/
+    | stats count(*) as events by bin(15m)
+
+glue_job_errors:
+  log_groups:
+    - /aws-glue/jobs/error
+  query: |
+    fields @timestamp, @logStream, @message
+    | filter @message like /Exception|ERROR|Error:/
+    | parse @message /(?<exception>[A-Za-z.]+(Exception|Error))/
+    | stats count(*) as occurrences, earliest(@message) as sample by exception
+    | sort occurrences desc
+    | limit 20
+
+pipeline_failures:
+  log_groups:
+    - /aws/vendedlogs/states/retailflow-pipeline
+  query: |
+    fields @timestamp, type, execution_arn, details.error, details.cause
+    | filter type like /Failed|TimedOut|Aborted/
+    | sort @timestamp desc
+    | limit 50
+
+pipeline_state_durations:
+  log_groups:
+    - /aws/vendedlogs/states/retailflow-pipeline
+  query: |
+    filter type in ["TaskStateEntered", "TaskStateExited"]
+    | stats min(@timestamp) as entered, max(@timestamp) as exited, (max(@timestamp) - min(@timestamp)) / 1000 as seconds
+      by execution_arn, details.name
+    | sort seconds desc
+    | limit 50

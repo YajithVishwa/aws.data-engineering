@@ -1,0 +1,156 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  RetailFlow Phase 0 - cost guardrails. Monthly + daily usage budgets (credits excluded, so
+  they track real consumption of Free Tier credits), Cost Anomaly Detection, and an SNS topic
+  reused by later phases for pipeline alerts.
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Email that receives budget, anomaly and pipeline alerts.
+    AllowedPattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+  MonthlyLimitUsd:
+    Type: Number
+    Default: 10
+    Description: Monthly usage budget in USD (before credits).
+  DailyLimitUsd:
+    Type: Number
+    Default: 1.5
+    Description: Daily usage budget in USD - catches resources left running overnight.
+  AnomalyThresholdUsd:
+    Type: Number
+    Default: 1
+    Description: Alert when an anomaly's total impact is at least this many USD.
+
+Resources:
+  # ---------- Budgets ----------
+  # IncludeCredit=false: on a Free plan, net cost is $0 until credits run out, so a normal
+  # budget would never fire. Excluding credits shows what you are actually consuming.
+  MonthlyUsageBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: retailflow-monthly-usage
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MonthlyLimitUsd
+          Unit: USD
+        CostTypes:
+          IncludeCredit: false
+          IncludeRefund: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+  DailyUsageBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: retailflow-daily-usage
+        BudgetType: COST
+        TimeUnit: DAILY
+        BudgetLimit:
+          Amount: !Ref DailyLimitUsd
+          Unit: USD
+        CostTypes:
+          IncludeCredit: false
+          IncludeRefund: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+  # ---------- Cost Anomaly Detection ----------
+  ServiceAnomalyMonitor:
+    Type: AWS::CE::AnomalyMonitor
+    Properties:
+      MonitorName: retailflow-service-monitor
+      MonitorType: DIMENSIONAL
+      MonitorDimension: SERVICE
+
+  AnomalyEmailSubscription:
+    Type: AWS::CE::AnomalySubscription
+    Properties:
+      SubscriptionName: retailflow-anomaly-alerts
+      Frequency: DAILY
+      MonitorArnList:
+        - !Ref ServiceAnomalyMonitor
+      Subscribers:
+        - Type: EMAIL
+          Address: !Ref AlertEmail
+      ThresholdExpression: !Sub >-
+        {"Dimensions":{"Key":"ANOMALY_TOTAL_IMPACT_ABSOLUTE","MatchOptions":["GREATER_THAN_OR_EQUAL"],"Values":["${AnomalyThresholdUsd}"]}}
+
+  # ---------- Shared alert topic (used by CloudWatch alarms / Step Functions later) ----------
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: retailflow-alerts
+      DisplayName: RetailFlow alerts
+      KmsMasterKeyId: alias/aws/sns
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+
+  AlertsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref AlertsTopic]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAccountServicesToPublish
+            Effect: Allow
+            Principal:
+              Service:
+                - cloudwatch.amazonaws.com
+                - events.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref AlertsTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+Outputs:
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
+    Export:
+      Name: retailflow-alerts-topic-arn
+  AnomalyMonitorArn:
+    Value: !Ref ServiceAnomalyMonitor

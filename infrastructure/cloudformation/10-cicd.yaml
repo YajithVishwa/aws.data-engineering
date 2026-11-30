@@ -1,0 +1,118 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: RetailFlow Phase 10 - CodeBuild CI project (lint, unit tests, publish Glue artifacts)
+
+Parameters:
+  Project:
+    Type: String
+    Default: retailflow
+  SourceKey:
+    Type: String
+    Default: ci/source.zip
+
+Resources:
+  BuildLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/codebuild/${Project}-ci'
+      RetentionInDays: 7
+
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-codebuild-ci-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: codebuild.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: ci-least-privilege
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteBuildLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub '${BuildLogGroup.Arn}:*'
+              - Sid: ReadSource
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-scripts/ci/*'
+              - Sid: ListScripts
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                  - s3:GetBucketAcl
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-scripts'
+              # CI can publish Glue scripts and libraries, but cannot change any stack or IAM.
+              - Sid: PublishGlueArtifacts
+                Effect: Allow
+                Action: s3:PutObject
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-scripts/glue/*'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-scripts/ci/artifacts/*'
+              - Sid: TestReports
+                Effect: Allow
+                Action:
+                  - codebuild:CreateReportGroup
+                  - codebuild:CreateReport
+                  - codebuild:UpdateReport
+                  - codebuild:BatchPutTestCases
+                Resource: !Sub 'arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:report-group/${Project}-ci-*'
+
+  BuildProject:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Sub '${Project}-ci'
+      Description: Lint CloudFormation, run unit tests, publish Glue scripts and libraries
+      ServiceRole: !GetAtt BuildRole.Arn
+      TimeoutInMinutes: 20
+      QueuedTimeoutInMinutes: 30
+      ConcurrentBuildLimit: 1
+      # S3 source instead of a Git connection: run-ci.ps1 uploads the committed HEAD as ci/source.zip.
+      Source:
+        Type: S3
+        Location: !Sub '${Project}-${AWS::AccountId}-scripts/${SourceKey}'
+        BuildSpec: buildspec.yml
+      Artifacts:
+        Type: S3
+        Location: !Sub '${Project}-${AWS::AccountId}-scripts'
+        Path: ci/artifacts
+        Name: build
+        Packaging: NONE
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-x86_64-standard:5.0
+        EnvironmentVariables:
+          - Name: SCRIPTS_BUCKET
+            Value: !Sub '${Project}-${AWS::AccountId}-scripts'
+      LogsConfig:
+        CloudWatchLogs:
+          Status: ENABLED
+          GroupName: !Ref BuildLogGroup
+      Cache:
+        Type: LOCAL
+        Modes:
+          - LOCAL_CUSTOM_CACHE
+      Tags:
+        - Key: project
+          Value: !Ref Project
+
+Outputs:
+  BuildProjectName:
+    Value: !Ref BuildProject
+  BuildRoleArn:
+    Value: !GetAtt BuildRole.Arn

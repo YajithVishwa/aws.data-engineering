@@ -1,0 +1,437 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: RetailFlow Phase 7 - Step Functions pipeline, EventBridge trigger, nightly schedule, Glue workflow
+
+Parameters:
+  Project:
+    Type: String
+    Default: retailflow
+  RawBucketName:
+    Type: String
+  GlueEtlRoleArn:
+    Type: String
+  CrawlerName:
+    Type: String
+    Default: retailflow-raw-crawler
+  SilverJobName:
+    Type: String
+    Default: retailflow-bronze-to-silver
+  GoldJobName:
+    Type: String
+    Default: retailflow-silver-to-gold
+  DqRulesetName:
+    Type: String
+    Default: retailflow-silver-orders-dq
+  # DISABLED by default: the S3 rule and the nightly schedule would start Glue runs (DPU cost) on their own.
+  TriggersState:
+    Type: String
+    Default: DISABLED
+    AllowedValues: [ENABLED, DISABLED]
+
+Resources:
+  PipelineLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/vendedlogs/states/${Project}-pipeline'
+      RetentionInDays: 7
+
+  PipelineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-pipeline-sfn-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Crawler
+                Effect: Allow
+                Action:
+                  - glue:StartCrawler
+                  - glue:GetCrawler
+                Resource: !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:crawler/${CrawlerName}'
+              - Sid: Jobs
+                Effect: Allow
+                Action:
+                  - glue:StartJobRun
+                  - glue:GetJobRun
+                  - glue:GetJobRuns
+                  - glue:BatchStopJobRun
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:job/${SilverJobName}'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:job/${GoldJobName}'
+              - Sid: StartDataQuality
+                Effect: Allow
+                Action: glue:StartDataQualityRulesetEvaluationRun
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:dataQualityRuleset/${DqRulesetName}'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/retailflow_curated'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/retailflow_curated/orders'
+              - Sid: ReadDataQuality
+                Effect: Allow
+                Action:
+                  - glue:GetDataQualityRulesetEvaluationRun
+                  - glue:GetDataQualityResult
+                Resource: '*'
+              - Sid: PassEtlRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Ref GlueEtlRoleArn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: glue.amazonaws.com
+              - Sid: Notify
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !ImportValue retailflow-alerts-topic-arn
+              - Sid: Logging
+                Effect: Allow
+                Action:
+                  - logs:CreateLogDelivery
+                  - logs:GetLogDelivery
+                  - logs:UpdateLogDelivery
+                  - logs:DeleteLogDelivery
+                  - logs:ListLogDeliveries
+                  - logs:PutResourcePolicy
+                  - logs:DescribeResourcePolicies
+                  - logs:DescribeLogGroups
+                Resource: '*'
+
+  Pipeline:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${Project}-pipeline'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt PipelineRole.Arn
+      LoggingConfiguration:
+        Level: ERROR
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt PipelineLogGroup.Arn
+      # ${...} placeholders in the Definition below are filled from here, so the ASL holds no account-specific values.
+      DefinitionSubstitutions:
+        CrawlerName: !Ref CrawlerName
+        SilverJobName: !Ref SilverJobName
+        GoldJobName: !Ref GoldJobName
+        DqRulesetName: !Ref DqRulesetName
+        GlueEtlRoleArn: !Ref GlueEtlRoleArn
+        TopicArn: !ImportValue retailflow-alerts-topic-arn
+      Definition:
+        Comment: RetailFlow raw -> silver -> data quality gate -> gold
+        StartAt: StartCrawler
+        States:
+          StartCrawler:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:glue:startCrawler
+            Parameters:
+              Name: ${CrawlerName}
+            ResultPath: null
+            Catch:
+              - ErrorEquals: [Glue.CrawlerRunningException]
+                ResultPath: null
+                Next: WaitForCrawler
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: NotifyFailure
+            Next: WaitForCrawler
+          WaitForCrawler:
+            Type: Wait
+            Seconds: 30
+            Next: GetCrawler
+          GetCrawler:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:glue:getCrawler
+            Parameters:
+              Name: ${CrawlerName}
+            ResultSelector:
+              state.$: $.Crawler.State
+              lastStatus.$: $.Crawler.LastCrawl.Status
+            ResultPath: $.crawler
+            Next: CrawlerFinished
+          CrawlerFinished:
+            Type: Choice
+            Choices:
+              - And:
+                  - Variable: $.crawler.state
+                    StringEquals: READY
+                  - Variable: $.crawler.lastStatus
+                    StringEquals: SUCCEEDED
+                Next: BronzeToSilver
+              - Variable: $.crawler.state
+                StringEquals: READY
+                Next: CrawlerFailed
+            Default: WaitForCrawler
+          CrawlerFailed:
+            Type: Pass
+            Parameters:
+              Error: CrawlerFailed
+              Cause.$: $.crawler.lastStatus
+            ResultPath: $.error
+            Next: NotifyFailure
+          BronzeToSilver:
+            Type: Task
+            Resource: arn:aws:states:::glue:startJobRun.sync
+            Parameters:
+              JobName: ${SilverJobName}
+            ResultSelector:
+              JobRunId.$: $.Id
+              ExecutionTime.$: $.ExecutionTime
+            ResultPath: $.silver
+            Retry:
+              - ErrorEquals: [Glue.ConcurrentRunsExceededException]
+                IntervalSeconds: 60
+                MaxAttempts: 3
+                BackoffRate: 2
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: NotifyFailure
+            Next: StartDataQuality
+          StartDataQuality:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:glue:startDataQualityRulesetEvaluationRun
+            Parameters:
+              DataSource:
+                GlueTable:
+                  DatabaseName: retailflow_curated
+                  TableName: orders
+              Role: ${GlueEtlRoleArn}
+              RulesetNames:
+                - ${DqRulesetName}
+              NumberOfWorkers: 2
+              Timeout: 20
+            ResultPath: $.dq
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: NotifyFailure
+            Next: WaitForDataQuality
+          WaitForDataQuality:
+            Type: Wait
+            Seconds: 30
+            Next: GetDataQualityRun
+          GetDataQualityRun:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:glue:getDataQualityRulesetEvaluationRun
+            Parameters:
+              RunId.$: $.dq.RunId
+            ResultSelector:
+              status.$: $.Status
+              resultIds.$: $.ResultIds
+            ResultPath: $.dqRun
+            Next: DataQualityFinished
+          DataQualityFinished:
+            Type: Choice
+            Choices:
+              - Variable: $.dqRun.status
+                StringEquals: SUCCEEDED
+                Next: GetDataQualityResult
+              - Or:
+                  - Variable: $.dqRun.status
+                    StringEquals: FAILED
+                  - Variable: $.dqRun.status
+                    StringEquals: STOPPED
+                  - Variable: $.dqRun.status
+                    StringEquals: TIMEOUT
+                Next: DataQualityRunFailed
+            Default: WaitForDataQuality
+          DataQualityRunFailed:
+            Type: Pass
+            Parameters:
+              Error: DataQualityRunFailed
+              Cause.$: $.dqRun.status
+            ResultPath: $.error
+            Next: NotifyFailure
+          GetDataQualityResult:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:glue:getDataQualityResult
+            Parameters:
+              ResultId.$: $.dqRun.resultIds[0]
+            ResultSelector:
+              score.$: $.Score
+            ResultPath: $.dqResult
+            Next: QualityGate
+          QualityGate:
+            Type: Choice
+            Choices:
+              - Variable: $.dqResult.score
+                NumericGreaterThanEquals: 0.8
+                Next: SilverToGold
+            Default: QualityGateFailed
+          QualityGateFailed:
+            Type: Pass
+            Parameters:
+              Error: DataQualityBelowThreshold
+              Cause.$: States.Format('score {} is below the gate', $.dqResult.score)
+            ResultPath: $.error
+            Next: NotifyFailure
+          SilverToGold:
+            Type: Task
+            Resource: arn:aws:states:::glue:startJobRun.sync
+            Parameters:
+              JobName: ${GoldJobName}
+            ResultSelector:
+              JobRunId.$: $.Id
+              ExecutionTime.$: $.ExecutionTime
+            ResultPath: $.gold
+            Retry:
+              - ErrorEquals: [Glue.ConcurrentRunsExceededException]
+                IntervalSeconds: 60
+                MaxAttempts: 3
+                BackoffRate: 2
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: NotifyFailure
+            Next: NotifySuccess
+          NotifySuccess:
+            Type: Task
+            Resource: arn:aws:states:::sns:publish
+            Parameters:
+              TopicArn: ${TopicArn}
+              Subject: RetailFlow pipeline succeeded
+              Message.$: "States.Format('Pipeline {} succeeded. DQ score {}.', $$.Execution.Name, $.dqResult.score)"
+            ResultPath: null
+            Next: Done
+          Done:
+            Type: Succeed
+          NotifyFailure:
+            Type: Task
+            Resource: arn:aws:states:::sns:publish
+            Parameters:
+              TopicArn: ${TopicArn}
+              Subject: RetailFlow pipeline FAILED
+              Message.$: "States.Format('Pipeline {} failed. {}', $$.Execution.Name, States.JsonToString($.error))"
+            ResultPath: null
+            Next: Failed
+          Failed:
+            Type: Fail
+            Error: PipelineFailed
+
+  EventsInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-pipeline-invoke-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - events.amazonaws.com
+                - scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: start-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref Pipeline
+
+  RawOrdersArrivedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub '${Project}-raw-orders-arrived'
+      State: !Ref TriggersState
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Created]
+        detail:
+          bucket:
+            name: [!Ref RawBucketName]
+          object:
+            key: [{prefix: orders/}]
+      Targets:
+        - Id: pipeline
+          Arn: !Ref Pipeline
+          RoleArn: !GetAtt EventsInvokeRole.Arn
+          RetryPolicy:
+            MaximumRetryAttempts: 3
+            MaximumEventAgeInSeconds: 3600
+
+  NightlySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub '${Project}-nightly-pipeline'
+      State: !Ref TriggersState
+      ScheduleExpression: cron(0 2 * * ? *)
+      ScheduleExpressionTimezone: Australia/Sydney
+      # Let Scheduler start any time within 15 minutes of 02:00 instead of exactly on time.
+      FlexibleTimeWindow:
+        Mode: FLEXIBLE
+        MaximumWindowInMinutes: 15
+      Target:
+        Arn: !Ref Pipeline
+        RoleArn: !GetAtt EventsInvokeRole.Arn
+        Input: '{"trigger": "nightly-schedule"}'
+
+  # Same flow built only from Glue triggers, to compare with Step Functions (no quality gate here).
+  GlueWorkflow:
+    Type: AWS::Glue::Workflow
+    Properties:
+      Name: !Sub '${Project}-glue-pipeline'
+      Description: Glue-native version of the pipeline (crawler -> silver -> gold)
+      MaxConcurrentRuns: 1
+
+  WorkflowStartTrigger:
+    Type: AWS::Glue::Trigger
+    Properties:
+      Name: !Sub '${Project}-wf-start'
+      WorkflowName: !Ref GlueWorkflow
+      Type: ON_DEMAND
+      Actions:
+        - CrawlerName: !Ref CrawlerName
+
+  WorkflowSilverTrigger:
+    Type: AWS::Glue::Trigger
+    Properties:
+      Name: !Sub '${Project}-wf-silver'
+      WorkflowName: !Ref GlueWorkflow
+      Type: CONDITIONAL
+      StartOnCreation: true
+      Predicate:
+        Conditions:
+          - LogicalOperator: EQUALS
+            CrawlerName: !Ref CrawlerName
+            CrawlState: SUCCEEDED
+      Actions:
+        - JobName: !Ref SilverJobName
+
+  WorkflowGoldTrigger:
+    Type: AWS::Glue::Trigger
+    Properties:
+      Name: !Sub '${Project}-wf-gold'
+      WorkflowName: !Ref GlueWorkflow
+      Type: CONDITIONAL
+      StartOnCreation: true
+      Predicate:
+        Conditions:
+          - LogicalOperator: EQUALS
+            JobName: !Ref SilverJobName
+            State: SUCCEEDED
+      Actions:
+        - JobName: !Ref GoldJobName
+
+Outputs:
+  PipelineArn:
+    Value: !Ref Pipeline
+  GlueWorkflowName:
+    Value: !Ref GlueWorkflow
+  RawOrdersArrivedRule:
+    Value: !Ref RawOrdersArrivedRule

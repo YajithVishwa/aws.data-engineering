@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README.md · RetailFlow code</title>
+<meta name="description" content="Source of labs/phase-10-iac-cicd-bi/README.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="labs/phase-10-iac-cicd-bi/README.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#labs/">labs</a><span>/</span><a href="../../index.html#labs/phase-10-iac-cicd-bi/">phase-10-iac-cicd-bi</a><span>/</span><b>README.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">79 lines</span>
+      <span class="used"><a class="chip" href="../../../labs/lab-10.html">Lab 10</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/labs/phase-10-iac-cicd-bi/README.md">View on GitHub</a>
+    </div>
+    <article class="prose"><p class="note">This is the lab brief. <a href="../../../labs/lab-10.html">Open the lab page</a></p><h1>Lab 10 — IaC, CI/CD &amp; BI: CodeBuild, buildspec, Streamlit</h1>
+<p><strong>Domain focus:</strong> Data Operations &amp; Support (22%)
+<strong>Time:</strong> 6–8 hours · <strong>Cost:</strong> CodeBuild free tier (100 build minutes/month on small instances); Athena cents
+<strong>Prerequisites:</strong> all templates from Labs 0–9 in git, gold tables from Lab 3</p>
+<h2 id="scenario">Scenario</h2>
+<p>Changes to Glue scripts are copied to S3 by hand, sometimes without running the tests. RetailFlow wants:</p>
+<ul>
+<li><strong>continuous integration</strong>: every change is linted and tested, and Glue artifacts are published <strong>only</strong> when everything
+passes;</li>
+<li>a CI role that can publish scripts but <strong>cannot change infrastructure</strong>;</li>
+<li>a simple <strong>dashboard</strong> for the business over the gold tables.</li>
+</ul>
+<p>QuickSight is blocked on the Free plan; a Streamlit app queries the same gold tables through Athena instead.</p>
+<h2 id="architecture">Architecture</h2>
+<pre class="hl"><code>run-ci.ps1 ── git archive HEAD ──► s3://&lt;scripts&gt;/ci/source.zip ──► CodeBuild retailflow-ci
+     install:    Python 3.12 + Java 17, requirements, pyspark, cfn-lint
+     pre_build:  cfn-lint every template · py_compile every .py
+     build:      pytest tests/unit (JUnit report → CodeBuild report group)
+     post_build: only if the build succeeded → publish glue/libs/*.zip and glue/jobs/*.py to the scripts bucket
+
+Streamlit app ──boto3 Athena (retailflow-wg)──► retailflow_gold.daily_sales · customer_ltv · product_funnel
+</code></pre>
+<h2 id="cost-rules">Cost rules</h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Cost</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CodeBuild small instance</td>
+<td>100 free minutes/month</td>
+<td>One build takes a few minutes. <code>ConcurrentBuildLimit: 1</code>.</td>
+</tr>
+<tr>
+<td>Build logs</td>
+<td>storage</td>
+<td>7-day retention on the log group.</td>
+</tr>
+<tr>
+<td>Streamlit</td>
+<td>free (runs locally)</td>
+<td>Query results are cached for 10 minutes to limit Athena scans.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="task-1--the-build-specification">Task 1 — The build specification</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../buildspec.yml.html"><code>buildspec.yml</code></a> at the repo root, with four phases (install, pre_build, build, post_build).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Lint and compile run <strong>before</strong> the slower Spark tests, so bad templates fail fast.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <code>post_build</code> checks <code>CODEBUILD_BUILD_SUCCEEDING</code>, because post_build runs even after a failed build. Untested code is
+never published.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Unit test results are uploaded as a <strong>JUnit report</strong>.</li>
+</ul>
+<h2 id="task-2--the-codebuild-project">Task 2 — The CodeBuild project</h2>
+<p><strong><a class="file-ref" href="../../infrastructure/cloudformation/10-cicd.yaml.html"><code>infrastructure/cloudformation/10-cicd.yaml</code></a></strong> → stack <strong><code>retailflow-10-cicd</code></strong>.</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Project <code>retailflow-ci</code> with an <strong>S3 source</strong> (<code>ci/source.zip</code>), small Amazon Linux image, 20-minute timeout,
+local cache and one concurrent build.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Least-privilege role: write its own logs, read <code>ci/*</code>, put objects under <code>glue/*</code> and <code>ci/artifacts/*</code>, manage its
+report groups. No CloudFormation or IAM permissions.</li>
+</ul>
+<h2 id="task-3--running-ci">Task 3 — Running CI</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../scripts/setup/run-ci.ps1.html"><code>scripts/setup/run-ci.ps1</code></a> packs the <strong>committed</strong> HEAD with <code>git archive</code> (so ignored files such as <code>project.env</code> never
+leave the laptop), uploads it, starts the build and follows it to the end.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <code>-Local</code> runs the same checks on the laptop: cfn-lint, a parse of every PowerShell script and the unit tests.</li>
+</ul>
+<h2 id="task-4--bi-dashboard">Task 4 — BI dashboard</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../src/analytics/dashboard_streamlit/app.py.html"><code>src/analytics/dashboard_streamlit/app.py</code></a>: revenue, orders and units for a date range, revenue by category, the top
+customers by lifetime revenue and the product funnel, all from Athena.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../scripts/setup/run-dashboard.ps1.html"><code>scripts/setup/run-dashboard.ps1</code></a> starts it on http://localhost:8501.</li>
+</ul>
+<h2 id="how-to-run">How to run</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-ci</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Local</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase10</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-ci</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-dashboard</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<h2 id="exam-notes">Exam notes</h2>
+<ol>
+<li>CloudFormation: change sets, drift detection, stack policies, nested stacks vs cross-stack exports, <code>DeletionPolicy</code>.</li>
+<li>AWS CDK and SAM: when each fits; <code>sam build</code>/<code>sam deploy</code> for Lambda-heavy pipelines.</li>
+<li>CodePipeline stages (source, build, test, deploy), CodeBuild buildspec phases, artifacts and reports.</li>
+<li>Git-based workflows for data code: unit tests for transforms, data tests, promotion between environments.</li>
+<li>QuickSight: SPICE vs direct query, datasets over Athena, row-level security, embedded dashboards.</li>
+</ol>
+<h2 id="cleanup">Cleanup</h2>
+<pre class="hl"><code><span class="n">aws</span> <span class="n">cloudformation</span> <span class="n">delete-stack</span> <span class="p">-</span><span class="n">-stack-name</span> <span class="n">retailflow</span><span class="p">-</span><span class="n">10-cicd</span>
+</code></pre>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span>
+<span class="normal"><a href="#L-63">63</a></span>
+<span class="normal"><a href="#L-64">64</a></span>
+<span class="normal"><a href="#L-65">65</a></span>
+<span class="normal"><a href="#L-66">66</a></span>
+<span class="normal"><a href="#L-67">67</a></span>
+<span class="normal"><a href="#L-68">68</a></span>
+<span class="normal"><a href="#L-69">69</a></span>
+<span class="normal"><a href="#L-70">70</a></span>
+<span class="normal"><a href="#L-71">71</a></span>
+<span class="normal"><a href="#L-72">72</a></span>
+<span class="normal"><a href="#L-73">73</a></span>
+<span class="normal"><a href="#L-74">74</a></span>
+<span class="normal"><a href="#L-75">75</a></span>
+<span class="normal"><a href="#L-76">76</a></span>
+<span class="normal"><a href="#L-77">77</a></span>
+<span class="normal"><a href="#L-78">78</a></span>
+<span class="normal"><a href="#L-79">79</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Lab 10 — IaC, CI/CD &amp; BI: CodeBuild, buildspec, Streamlit</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="gs">**Domain focus:**</span> Data Operations &amp; Support (22%)
+<a id="L-4" name="L-4"></a><span class="gs">**Time:**</span> 6–8 hours · <span class="gs">**Cost:**</span> CodeBuild free tier (100 build minutes/month on small instances); Athena cents
+<a id="L-5" name="L-5"></a><span class="gs">**Prerequisites:**</span> all templates from Labs 0–9 in git, gold tables from Lab 3
+<a id="L-6" name="L-6"></a>
+<a id="L-7" name="L-7"></a><span class="gu">## Scenario</span>
+<a id="L-8" name="L-8"></a>Changes to Glue scripts are copied to S3 by hand, sometimes without running the tests. RetailFlow wants:
+<a id="L-9" name="L-9"></a><span class="k">-</span><span class="w"> </span><span class="gs">**continuous integration**</span>: every change is linted and tested, and Glue artifacts are published <span class="gs">**only**</span> when everything
+<a id="L-10" name="L-10"></a>  passes;
+<a id="L-11" name="L-11"></a><span class="k">-</span><span class="w"> </span>a CI role that can publish scripts but <span class="gs">**cannot change infrastructure**</span>;
+<a id="L-12" name="L-12"></a><span class="k">-</span><span class="w"> </span>a simple <span class="gs">**dashboard**</span> for the business over the gold tables.
+<a id="L-13" name="L-13"></a>
+<a id="L-14" name="L-14"></a>QuickSight is blocked on the Free plan; a Streamlit app queries the same gold tables through Athena instead.
+<a id="L-15" name="L-15"></a>
+<a id="L-16" name="L-16"></a><span class="gu">## Architecture</span>
+<a id="L-17" name="L-17"></a>
+<a id="L-18" name="L-18"></a><span class="sb">```</span>
+<a id="L-19" name="L-19"></a><span class="sb">run-ci.ps1 ── git archive HEAD ──► s3://&lt;scripts&gt;/ci/source.zip ──► CodeBuild retailflow-ci</span>
+<a id="L-20" name="L-20"></a><span class="sb">     install:    Python 3.12 + Java 17, requirements, pyspark, cfn-lint</span>
+<a id="L-21" name="L-21"></a><span class="sb">     pre_build:  cfn-lint every template · py_compile every .py</span>
+<a id="L-22" name="L-22"></a><span class="sb">     build:      pytest tests/unit (JUnit report → CodeBuild report group)</span>
+<a id="L-23" name="L-23"></a><span class="sb">     post_build: only if the build succeeded → publish glue/libs/*.zip and glue/jobs/*.py to the scripts bucket</span>
+<a id="L-24" name="L-24"></a>
+<a id="L-25" name="L-25"></a><span class="sb">Streamlit app ──boto3 Athena (retailflow-wg)──► retailflow_gold.daily_sales · customer_ltv · product_funnel</span>
+<a id="L-26" name="L-26"></a><span class="sb">```</span>
+<a id="L-27" name="L-27"></a>
+<a id="L-28" name="L-28"></a><span class="gu">## Cost rules</span>
+<a id="L-29" name="L-29"></a>| Resource | Cost | Rule |
+<a id="L-30" name="L-30"></a>|---|---|---|
+<a id="L-31" name="L-31"></a>| CodeBuild small instance | 100 free minutes/month | One build takes a few minutes. <span class="sb">`ConcurrentBuildLimit: 1`</span>. |
+<a id="L-32" name="L-32"></a>| Build logs | storage | 7-day retention on the log group. |
+<a id="L-33" name="L-33"></a>| Streamlit | free (runs locally) | Query results are cached for 10 minutes to limit Athena scans. |
+<a id="L-34" name="L-34"></a>
+<a id="L-35" name="L-35"></a>---
+<a id="L-36" name="L-36"></a>
+<a id="L-37" name="L-37"></a><span class="gu">## Task 1 — The build specification</span>
+<a id="L-38" name="L-38"></a><span class="k">- [x]</span> <span class="sb">`buildspec.yml`</span> at the repo root, with four phases (install, pre_build, build, post_build).
+<a id="L-39" name="L-39"></a><span class="k">- [x]</span> Lint and compile run <span class="gs">**before**</span> the slower Spark tests, so bad templates fail fast.
+<a id="L-40" name="L-40"></a><span class="k">- [x]</span> <span class="sb">`post_build`</span> checks <span class="sb">`CODEBUILD_BUILD_SUCCEEDING`</span>, because post_build runs even after a failed build. Untested code is
+<a id="L-41" name="L-41"></a>      never published.
+<a id="L-42" name="L-42"></a><span class="k">- [x]</span> Unit test results are uploaded as a <span class="gs">**JUnit report**</span>.
+<a id="L-43" name="L-43"></a>
+<a id="L-44" name="L-44"></a><span class="gu">## Task 2 — The CodeBuild project</span>
+<a id="L-45" name="L-45"></a><span class="gs">**`infrastructure/cloudformation/10-cicd.yaml`**</span> → stack <span class="gs">**`retailflow-10-cicd`**</span>.
+<a id="L-46" name="L-46"></a><span class="k">- [x]</span> Project <span class="sb">`retailflow-ci`</span> with an <span class="gs">**S3 source**</span> (<span class="sb">`ci/source.zip`</span>), small Amazon Linux image, 20-minute timeout,
+<a id="L-47" name="L-47"></a>      local cache and one concurrent build.
+<a id="L-48" name="L-48"></a><span class="k">- [x]</span> Least-privilege role: write its own logs, read <span class="sb">`ci/*`</span>, put objects under <span class="sb">`glue/*`</span> and <span class="sb">`ci/artifacts/*`</span>, manage its
+<a id="L-49" name="L-49"></a>      report groups. No CloudFormation or IAM permissions.
+<a id="L-50" name="L-50"></a>
+<a id="L-51" name="L-51"></a><span class="gu">## Task 3 — Running CI</span>
+<a id="L-52" name="L-52"></a><span class="k">- [x]</span> <span class="sb">`scripts/setup/run-ci.ps1`</span> packs the <span class="gs">**committed**</span> HEAD with <span class="sb">`git archive`</span> (so ignored files such as <span class="sb">`project.env`</span> never
+<a id="L-53" name="L-53"></a>      leave the laptop), uploads it, starts the build and follows it to the end.
+<a id="L-54" name="L-54"></a><span class="k">- [x]</span> <span class="sb">`-Local`</span> runs the same checks on the laptop: cfn-lint, a parse of every PowerShell script and the unit tests.
+<a id="L-55" name="L-55"></a>
+<a id="L-56" name="L-56"></a><span class="gu">## Task 4 — BI dashboard</span>
+<a id="L-57" name="L-57"></a><span class="k">- [x]</span> <span class="sb">`src/analytics/dashboard_streamlit/app.py`</span>: revenue, orders and units for a date range, revenue by category, the top
+<a id="L-58" name="L-58"></a>      customers by lifetime revenue and the product funnel, all from Athena.
+<a id="L-59" name="L-59"></a><span class="k">- [x]</span> <span class="sb">`scripts/setup/run-dashboard.ps1`</span> starts it on http://localhost:8501.
+<a id="L-60" name="L-60"></a>
+<a id="L-61" name="L-61"></a><span class="gu">## How to run</span>
+<a id="L-62" name="L-62"></a><span class="sb">```powershell</span>
+<a id="L-63" name="L-63"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-ci</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Local</span>
+<a id="L-64" name="L-64"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase10</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-65" name="L-65"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-ci</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-66" name="L-66"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-dashboard</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-67" name="L-67"></a><span class="sb">```</span>
+<a id="L-68" name="L-68"></a>
+<a id="L-69" name="L-69"></a><span class="gu">## Exam notes</span>
+<a id="L-70" name="L-70"></a><span class="k">1.</span> CloudFormation: change sets, drift detection, stack policies, nested stacks vs cross-stack exports, <span class="sb">`DeletionPolicy`</span>.
+<a id="L-71" name="L-71"></a><span class="k">2.</span> AWS CDK and SAM: when each fits; <span class="sb">`sam build`</span>/<span class="sb">`sam deploy`</span> for Lambda-heavy pipelines.
+<a id="L-72" name="L-72"></a><span class="k">3.</span> CodePipeline stages (source, build, test, deploy), CodeBuild buildspec phases, artifacts and reports.
+<a id="L-73" name="L-73"></a><span class="k">4.</span> Git-based workflows for data code: unit tests for transforms, data tests, promotion between environments.
+<a id="L-74" name="L-74"></a><span class="k">5.</span> QuickSight: SPICE vs direct query, datasets over Athena, row-level security, embedded dashboards.
+<a id="L-75" name="L-75"></a>
+<a id="L-76" name="L-76"></a><span class="gu">## Cleanup</span>
+<a id="L-77" name="L-77"></a><span class="sb">```powershell</span>
+<a id="L-78" name="L-78"></a><span class="n">aws</span> <span class="n">cloudformation</span> <span class="n">delete-stack</span> <span class="p">-</span><span class="n">-stack-name</span> <span class="n">retailflow</span><span class="p">-</span><span class="n">10-cicd</span>
+<a id="L-79" name="L-79"></a><span class="sb">```</span>
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>

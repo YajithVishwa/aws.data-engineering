@@ -1,0 +1,55 @@
+version: 0.2
+
+env:
+  variables:
+    PYSPARK_VERSION: '3.5.4'
+  exported-variables:
+    - TRANSFORMS_KEY
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+      java: corretto17
+    commands:
+      - python -m pip install --quiet --upgrade pip
+      - python -m pip install --quiet -r requirements.txt "pyspark==${PYSPARK_VERSION}" cfn-lint
+
+  pre_build:
+    commands:
+      # Fail fast on template and syntax errors before the slower Spark tests.
+      - cfn-lint --format parseable infrastructure/cloudformation/*.yaml
+      - python -m py_compile $(git ls-files '*.py' 2>/dev/null || find src scripts tests -name '*.py')
+
+  build:
+    commands:
+      - export PYTHONPATH="${CODEBUILD_SRC_DIR}"
+      - python -m pytest tests/unit -q --junitxml=build/reports/unit.xml
+
+  post_build:
+    commands:
+      # post_build runs even after a failed build; never publish untested code.
+      - |
+        if [ "${CODEBUILD_BUILD_SUCCEEDING}" != "1" ]; then
+          echo "Tests or lint failed, skipping package and upload"
+          exit 0
+        fi
+      - mkdir -p build
+      - (cd src/transformation/retailflow_transforms && zip -q -j ../../../build/retailflow_transforms.zip *.py)
+      - export TRANSFORMS_KEY="glue/libs/retailflow_transforms.zip"
+      - aws s3 cp build/retailflow_transforms.zip "s3://${SCRIPTS_BUCKET}/${TRANSFORMS_KEY}" --only-show-errors
+      - aws s3 cp src/transformation/glue_jobs/bronze_to_silver/bronze_to_silver.py "s3://${SCRIPTS_BUCKET}/glue/jobs/bronze_to_silver.py" --only-show-errors
+      - aws s3 cp src/transformation/glue_jobs/silver_to_gold/silver_to_gold.py "s3://${SCRIPTS_BUCKET}/glue/jobs/silver_to_gold.py" --only-show-errors
+      - aws s3 cp src/governance/pii_detection/pii_detect.py "s3://${SCRIPTS_BUCKET}/glue/jobs/pii_detect.py" --only-show-errors
+      - echo "Published Glue artifacts to s3://${SCRIPTS_BUCKET}/glue/"
+
+reports:
+  unit-tests:
+    files:
+      - build/reports/unit.xml
+    file-format: JUNITXML
+
+artifacts:
+  files:
+    - build/retailflow_transforms.zip
+  discard-paths: yes

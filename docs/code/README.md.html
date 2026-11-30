@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README.md · RetailFlow code</title>
+<meta name="description" content="Source of README.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html">Labs</a>
+      <a href="../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="README.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="index.html">code</a><span>/</span><b>README.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">65 lines</span>
+      <span class="used"><span class="muted">Shared</span></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/README.md">View on GitHub</a>
+    </div>
+    <article class="prose"><h1>RetailFlow — AWS Data Engineering Project (DEA-C01 Prep)</h1>
+<p>A hands-on, end-to-end data platform for a fictional e-commerce company, built <strong>by you</strong>, lab by
+lab, on an AWS <strong>Free plan</strong> account.</p>
+<blockquote>
+<p><strong>Project site:</strong> https://yajithvishwa.github.io/aws.data-engineering/ (lab pages and a code browser, rebuilt with <code>.venv\Scripts\python.exe scripts\site\build_site.py</code>)</p>
+<p><strong>Start here:</strong> <a href="docs/00-plan-map.md.html">docs/00-plan-map.md</a> → <a href="labs/README.md.html">labs/README.md</a> → <a href="../labs/lab-01.html">Lab 1</a></p>
+</blockquote>
+<h2 id="quick-start">Quick start</h2>
+<pre class="hl"><code><span class="n">aws</span> <span class="n">login</span>
+</code></pre>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">utils</span><span class="p">\</span><span class="n">check-costs</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<p>(First time on a new machine: <code>python -m venv .venv</code> then <code>.\.venv\Scripts\python.exe -m pip install -r requirements.txt</code>.)</p>
+<h2 id="repository-layout">Repository layout</h2>
+<pre class="hl"><code>aws.data-engineering/
+├── labs/                      ← lab briefs (what YOU build)
+├── docs/
+│   ├── 00-plan-map.md         ← master plan (AWS / local / theory per phase)
+│   ├── 01-architecture.md     ← target architecture + data flow
+│   ├── 02-cost-guardrails.md  ← Free plan limits, blocked services, teardown rules
+│   ├── 03-exam-coverage.md    ← every exam service → where/how you practice it
+│   ├── progress-tracker.md
+│   ├── phases/                ← what was set up / learned per phase
+│   └── service-notes/         ← YOUR exam notes + theory-only/ drills
+├── data/
+│   ├── generator/             ← synthetic dirty e-commerce data (provided)
+│   ├── sample/                ← generated data (git-ignored)
+│   └── schemas/
+├── config/project.env         ← region, account, bucket names (git-ignored)
+├── infrastructure/
+│   ├── cloudformation/        ← 00-* provided; 01+ you write
+│   ├── iam-policies/
+│   └── parameters/
+├── local/                     ← Docker: LocalStack, Kafka, Postgres, Glue-Spark (Airflow later)
+├── src/
+│   ├── ingestion/             ← batch_upload, jdbc_incremental, dynamodb_streams, sqs_microbatch, local_streaming/
+│   ├── transformation/        ← glue_jobs, glue_data_quality, databrew, spark_local
+│   ├── orchestration/         ← step_functions, eventbridge, glue_workflows, airflow_local
+│   ├── analytics/             ← athena, lakehouse_iceberg, warehouse_postgres, redshift_theory, dashboard_streamlit
+│   ├── governance/            ← lake_formation, kms, pii_detection, secrets
+│   └── monitoring/            ← cloudwatch_alarms, dashboards, cloudtrail
+├── scripts/                   ← setup/ (deploy), teardown/, utils/ (check-costs, env loader)
+└── tests/                     ← unit/ + data_quality/
+</code></pre>
+<h2 id="who-does-what">Who does what</h2>
+<table>
+<thead>
+<tr>
+<th>Claude (platform)</th>
+<th>You (the data engineer)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan, lab briefs, sample data, Docker stack, guardrails, reviews, hints</td>
+<td>All lab solutions: templates, code, SQL, notes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="golden-rules">Golden rules</h2>
+<ol>
+<li>Run <a class="file-ref" href="scripts/utils/check-costs.ps1.html"><code>check-costs.ps1</code></a> at the start and end of every session.</li>
+<li>Everything via IaC or scripts — it must be rebuildable.</li>
+<li>Stop RDS, Glue sessions and Docker containers when you finish.</li>
+<li>Write notes in <code>docs/service-notes/</code> — they're your revision material.</li>
+</ol>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span>
+<span class="normal"><a href="#L-63">63</a></span>
+<span class="normal"><a href="#L-64">64</a></span>
+<span class="normal"><a href="#L-65">65</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># RetailFlow — AWS Data Engineering Project (DEA-C01 Prep)</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a>A hands-on, end-to-end data platform for a fictional e-commerce company, built <span class="gs">**by you**</span>, lab by
+<a id="L-4" name="L-4"></a>lab, on an AWS <span class="gs">**Free plan**</span> account.
+<a id="L-5" name="L-5"></a>
+<a id="L-6" name="L-6"></a><span class="k">&gt; </span><span class="ge">**Project site:** https://yajithvishwa.github.io/aws.data-engineering/ (lab pages and a code browser, rebuilt with `.venv\Scripts\python.exe scripts\site\build_site.py`)</span>
+<a id="L-7" name="L-7"></a><span class="k">&gt;</span>
+<a id="L-8" name="L-8"></a><span class="ge">&gt; **Start here:** [docs/00-plan-map.md](docs/00-plan-map.md) → [labs/README.md](labs/README.md) → [Lab 1](labs/phase-01-s3-data-lake/README.md)</span>
+<a id="L-9" name="L-9"></a>
+<a id="L-10" name="L-10"></a><span class="gu">## Quick start</span>
+<a id="L-11" name="L-11"></a>
+<a id="L-12" name="L-12"></a><span class="sb">```powershell</span>
+<a id="L-13" name="L-13"></a><span class="n">aws</span> <span class="n">login</span>
+<a id="L-14" name="L-14"></a><span class="sb">```</span>
+<a id="L-15" name="L-15"></a>
+<a id="L-16" name="L-16"></a><span class="sb">```powershell</span>
+<a id="L-17" name="L-17"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">utils</span><span class="p">\</span><span class="n">check-costs</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-18" name="L-18"></a><span class="sb">```</span>
+<a id="L-19" name="L-19"></a>
+<a id="L-20" name="L-20"></a>(First time on a new machine: <span class="sb">`python -m venv .venv`</span> then <span class="sb">`.\.venv\Scripts\python.exe -m pip install -r requirements.txt`</span>.)
+<a id="L-21" name="L-21"></a>
+<a id="L-22" name="L-22"></a><span class="gu">## Repository layout</span>
+<a id="L-23" name="L-23"></a>
+<a id="L-24" name="L-24"></a><span class="sb">```</span>
+<a id="L-25" name="L-25"></a><span class="sb">aws.data-engineering/</span>
+<a id="L-26" name="L-26"></a><span class="sb">├── labs/                      ← lab briefs (what YOU build)</span>
+<a id="L-27" name="L-27"></a><span class="sb">├── docs/</span>
+<a id="L-28" name="L-28"></a><span class="sb">│   ├── 00-plan-map.md         ← master plan (AWS / local / theory per phase)</span>
+<a id="L-29" name="L-29"></a><span class="sb">│   ├── 01-architecture.md     ← target architecture + data flow</span>
+<a id="L-30" name="L-30"></a><span class="sb">│   ├── 02-cost-guardrails.md  ← Free plan limits, blocked services, teardown rules</span>
+<a id="L-31" name="L-31"></a><span class="sb">│   ├── 03-exam-coverage.md    ← every exam service → where/how you practice it</span>
+<a id="L-32" name="L-32"></a><span class="sb">│   ├── progress-tracker.md</span>
+<a id="L-33" name="L-33"></a><span class="sb">│   ├── phases/                ← what was set up / learned per phase</span>
+<a id="L-34" name="L-34"></a><span class="sb">│   └── service-notes/         ← YOUR exam notes + theory-only/ drills</span>
+<a id="L-35" name="L-35"></a><span class="sb">├── data/</span>
+<a id="L-36" name="L-36"></a><span class="sb">│   ├── generator/             ← synthetic dirty e-commerce data (provided)</span>
+<a id="L-37" name="L-37"></a><span class="sb">│   ├── sample/                ← generated data (git-ignored)</span>
+<a id="L-38" name="L-38"></a><span class="sb">│   └── schemas/</span>
+<a id="L-39" name="L-39"></a><span class="sb">├── config/project.env         ← region, account, bucket names (git-ignored)</span>
+<a id="L-40" name="L-40"></a><span class="sb">├── infrastructure/</span>
+<a id="L-41" name="L-41"></a><span class="sb">│   ├── cloudformation/        ← 00-* provided; 01+ you write</span>
+<a id="L-42" name="L-42"></a><span class="sb">│   ├── iam-policies/</span>
+<a id="L-43" name="L-43"></a><span class="sb">│   └── parameters/</span>
+<a id="L-44" name="L-44"></a><span class="sb">├── local/                     ← Docker: LocalStack, Kafka, Postgres, Glue-Spark (Airflow later)</span>
+<a id="L-45" name="L-45"></a><span class="sb">├── src/</span>
+<a id="L-46" name="L-46"></a><span class="sb">│   ├── ingestion/             ← batch_upload, jdbc_incremental, dynamodb_streams, sqs_microbatch, local_streaming/</span>
+<a id="L-47" name="L-47"></a><span class="sb">│   ├── transformation/        ← glue_jobs, glue_data_quality, databrew, spark_local</span>
+<a id="L-48" name="L-48"></a><span class="sb">│   ├── orchestration/         ← step_functions, eventbridge, glue_workflows, airflow_local</span>
+<a id="L-49" name="L-49"></a><span class="sb">│   ├── analytics/             ← athena, lakehouse_iceberg, warehouse_postgres, redshift_theory, dashboard_streamlit</span>
+<a id="L-50" name="L-50"></a><span class="sb">│   ├── governance/            ← lake_formation, kms, pii_detection, secrets</span>
+<a id="L-51" name="L-51"></a><span class="sb">│   └── monitoring/            ← cloudwatch_alarms, dashboards, cloudtrail</span>
+<a id="L-52" name="L-52"></a><span class="sb">├── scripts/                   ← setup/ (deploy), teardown/, utils/ (check-costs, env loader)</span>
+<a id="L-53" name="L-53"></a><span class="sb">└── tests/                     ← unit/ + data_quality/</span>
+<a id="L-54" name="L-54"></a><span class="sb">```</span>
+<a id="L-55" name="L-55"></a>
+<a id="L-56" name="L-56"></a><span class="gu">## Who does what</span>
+<a id="L-57" name="L-57"></a>| Claude (platform) | You (the data engineer) |
+<a id="L-58" name="L-58"></a>|---|---|
+<a id="L-59" name="L-59"></a>| Plan, lab briefs, sample data, Docker stack, guardrails, reviews, hints | All lab solutions: templates, code, SQL, notes |
+<a id="L-60" name="L-60"></a>
+<a id="L-61" name="L-61"></a><span class="gu">## Golden rules</span>
+<a id="L-62" name="L-62"></a><span class="k">1.</span> Run <span class="sb">`check-costs.ps1`</span> at the start and end of every session.
+<a id="L-63" name="L-63"></a><span class="k">2.</span> Everything via IaC or scripts — it must be rebuildable.
+<a id="L-64" name="L-64"></a><span class="k">3.</span> Stop RDS, Glue sessions and Docker containers when you finish.
+<a id="L-65" name="L-65"></a><span class="k">4.</span> Write notes in <span class="sb">`docs/service-notes/`</span> — they're your revision material.
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

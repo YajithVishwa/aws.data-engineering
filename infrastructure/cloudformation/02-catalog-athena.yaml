@@ -1,0 +1,133 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: RetailFlow Glue catalog, raw-data crawler, and Athena workgroup.
+
+Parameters:
+  RawBucketName:
+    Type: String
+    Description: Name of the raw S3 bucket the Glue crawler will read from
+  AthenaResultsBucketName:
+    Type: String
+    Description: Name of the S3 bucket used for Athena query results
+
+Resources:
+  RetailFlowRawDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: retailflow_raw
+        Description: Raw data catalog database for RetailFlow ingestion
+
+  RetailFlowCuratedDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: retailflow_curated
+        Description: Curated and transformed data catalog database for RetailFlow analytics
+
+  RetailFlowGlueCrawlerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: retailflow-glue-crawler-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: glue.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: RetailFlowRawBucketReadOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ListRawBucket
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${RawBucketName}'
+              - Sid: ReadRawBucketObjects
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${RawBucketName}/*'
+
+  # The built-in CSV classifier only detects a header row when at least one data column is
+  # NOT a string. Every customers column is a string, so the header was read as data
+  # (columns col0..col7). A custom classifier states the header explicitly.
+  RetailFlowCsvWithHeaderClassifier:
+    Type: AWS::Glue::Classifier
+    Properties:
+      CsvClassifier:
+        Name: retailflow-csv-with-header
+        Delimiter: ','
+        QuoteSymbol: '"'
+        ContainsHeader: PRESENT
+        AllowSingleColumn: false
+
+  RetailFlowRawCrawler:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: retailflow-raw-crawler
+      Role: !GetAtt RetailFlowGlueCrawlerRole.Arn
+      DatabaseName: !Ref RetailFlowRawDatabase
+      Classifiers:
+        - !Ref RetailFlowCsvWithHeaderClassifier
+      Targets:
+        S3Targets:
+          - Path: !Sub 's3://${RawBucketName}/orders/'
+          - Path: !Sub 's3://${RawBucketName}/order_items/'
+          - Path: !Sub 's3://${RawBucketName}/customers/'
+          - Path: !Sub 's3://${RawBucketName}/products/'
+          - Path: !Sub 's3://${RawBucketName}/clickstream/'
+      SchemaChangePolicy:
+        UpdateBehavior: UPDATE_IN_DATABASE
+        DeleteBehavior: LOG
+      Configuration: '{"Version":1.0,"CrawlerOutput":{"Tables":{"AddOrUpdateBehavior":"MergeNewColumns"},"Partitions":{"AddOrUpdateBehavior":"InheritFromTable"}}}'
+
+  RetailFlowAthenaWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: retailflow-wg
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: true
+        BytesScannedCutoffPerQuery: 1000000000
+        ResultConfiguration:
+          OutputLocation: !Sub 's3://${AthenaResultsBucketName}/results/'
+          EncryptionConfiguration:
+            EncryptionOption: SSE_S3
+
+Outputs:
+  RawDatabaseName:
+    Description: Name of the raw Glue database
+    Value: !Ref RetailFlowRawDatabase
+    Export:
+      Name: !Sub '${AWS::StackName}-RawDatabaseName'
+
+  CuratedDatabaseName:
+    Description: Name of the curated Glue database
+    Value: !Ref RetailFlowCuratedDatabase
+    Export:
+      Name: !Sub '${AWS::StackName}-CuratedDatabaseName'
+
+  GlueCrawlerRoleArn:
+    Description: ARN of the RetailFlow Glue Crawler IAM Role
+    Value: !GetAtt RetailFlowGlueCrawlerRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-GlueCrawlerRoleArn'
+
+  GlueCrawlerName:
+    Description: Name of the RetailFlow raw data crawler
+    Value: !Ref RetailFlowRawCrawler
+    Export:
+      Name: !Sub '${AWS::StackName}-GlueCrawlerName'
+
+  AthenaWorkGroupName:
+    Description: Name of the RetailFlow Athena workgroup
+    Value: !Ref RetailFlowAthenaWorkGroup
+    Export:
+      Name: !Sub '${AWS::StackName}-AthenaWorkGroupName'

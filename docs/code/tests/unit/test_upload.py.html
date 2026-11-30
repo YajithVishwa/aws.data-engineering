@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>test_upload.py · RetailFlow code</title>
+<meta name="description" content="Source of tests/unit/test_upload.py in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="tests/unit/test_upload.py"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#tests/">tests</a><span>/</span><a href="../../index.html#tests/unit/">unit</a><span>/</span><b>test_upload.py</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Python</span>
+      <span class="muted">62 lines</span>
+      <span class="used"><a class="chip" href="../../../labs/lab-01.html">Lab 1</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/tests/unit/test_upload.py">View on GitHub</a>
+    </div>
+    <div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">importlib.util</span>
+<a id="L-2" name="L-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<a id="L-3" name="L-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<a id="L-4" name="L-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unittest.mock</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mock</span>
+<a id="L-5" name="L-5"></a>
+<a id="L-6" name="L-6"></a><span class="kn">import</span><span class="w"> </span><span class="nn">boto3</span>
+<a id="L-7" name="L-7"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+<a id="L-8" name="L-8"></a>
+<a id="L-9" name="L-9"></a>
+<a id="L-10" name="L-10"></a><span class="n">UPLOAD_SCRIPT</span> <span class="o">=</span> <span class="p">(</span>
+<a id="L-11" name="L-11"></a>    <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+<a id="L-12" name="L-12"></a>    <span class="o">/</span> <span class="s2">"src"</span>
+<a id="L-13" name="L-13"></a>    <span class="o">/</span> <span class="s2">"ingestion"</span>
+<a id="L-14" name="L-14"></a>    <span class="o">/</span> <span class="s2">"batch_upload"</span>
+<a id="L-15" name="L-15"></a>    <span class="o">/</span> <span class="s2">"upload.py"</span>
+<a id="L-16" name="L-16"></a><span class="p">)</span>
+<a id="L-17" name="L-17"></a>
+<a id="L-18" name="L-18"></a>
+<a id="L-19" name="L-19"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span>
+<a id="L-20" name="L-20"></a><span class="k">def</span><span class="w"> </span><span class="nf">upload_module</span><span class="p">(</span><span class="n">monkeypatch</span><span class="p">,</span> <span class="n">capsys</span><span class="p">):</span>
+<a id="L-21" name="L-21"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">syspath_prepend</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">UPLOAD_SCRIPT</span><span class="o">.</span><span class="n">parent</span><span class="p">))</span>
+<a id="L-22" name="L-22"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setattr</span><span class="p">(</span><span class="n">sys</span><span class="p">,</span> <span class="s2">"argv"</span><span class="p">,</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">UPLOAD_SCRIPT</span><span class="p">),</span> <span class="s2">"--dry-run"</span><span class="p">])</span>
+<a id="L-23" name="L-23"></a>    <span class="n">s3_client</span> <span class="o">=</span> <span class="n">Mock</span><span class="p">()</span>
+<a id="L-24" name="L-24"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setattr</span><span class="p">(</span><span class="n">boto3</span><span class="p">,</span> <span class="s2">"client"</span><span class="p">,</span> <span class="n">Mock</span><span class="p">(</span><span class="n">return_value</span><span class="o">=</span><span class="n">s3_client</span><span class="p">))</span>
+<a id="L-25" name="L-25"></a>
+<a id="L-26" name="L-26"></a>    <span class="n">spec</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">spec_from_file_location</span><span class="p">(</span><span class="s2">"batch_upload_under_test"</span><span class="p">,</span> <span class="n">UPLOAD_SCRIPT</span><span class="p">)</span>
+<a id="L-27" name="L-27"></a>    <span class="n">module</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">module_from_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
+<a id="L-28" name="L-28"></a>    <span class="n">spec</span><span class="o">.</span><span class="n">loader</span><span class="o">.</span><span class="n">exec_module</span><span class="p">(</span><span class="n">module</span><span class="p">)</span>
+<a id="L-29" name="L-29"></a>    <span class="n">capsys</span><span class="o">.</span><span class="n">readouterr</span><span class="p">()</span>
+<a id="L-30" name="L-30"></a>
+<a id="L-31" name="L-31"></a>    <span class="n">module</span><span class="o">.</span><span class="n">s</span> <span class="o">=</span> <span class="n">s3_client</span>
+<a id="L-32" name="L-32"></a>    <span class="n">module</span><span class="o">.</span><span class="n">bucket_name</span> <span class="o">=</span> <span class="s2">"test-bucket"</span>
+<a id="L-33" name="L-33"></a>    <span class="k">return</span> <span class="n">module</span><span class="p">,</span> <span class="n">s3_client</span>
+<a id="L-34" name="L-34"></a>
+<a id="L-35" name="L-35"></a>
+<a id="L-36" name="L-36"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_upload_file_skips_unchanged_file</span><span class="p">(</span><span class="n">upload_module</span><span class="p">,</span> <span class="n">monkeypatch</span><span class="p">,</span> <span class="n">tmp_path</span><span class="p">):</span>
+<a id="L-37" name="L-37"></a>    <span class="n">module</span><span class="p">,</span> <span class="n">s3_client</span> <span class="o">=</span> <span class="n">upload_module</span>
+<a id="L-38" name="L-38"></a>    <span class="n">file_path</span> <span class="o">=</span> <span class="n">tmp_path</span> <span class="o">/</span> <span class="s2">"customers.csv"</span>
+<a id="L-39" name="L-39"></a>    <span class="n">file_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"customer_id</span><span class="se">\n</span><span class="s2">1</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="L-40" name="L-40"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setattr</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="s2">"get_local_sha256_b64"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">_</span><span class="p">:</span> <span class="s2">"same-checksum"</span><span class="p">)</span>
+<a id="L-41" name="L-41"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setattr</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="s2">"is_same_checksum"</span><span class="p">,</span> <span class="k">lambda</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="kc">True</span><span class="p">)</span>
+<a id="L-42" name="L-42"></a>
+<a id="L-43" name="L-43"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">module</span><span class="o">.</span><span class="n">upload_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">file_path</span><span class="p">),</span> <span class="s2">"customers/key.csv"</span><span class="p">)</span>
+<a id="L-44" name="L-44"></a>
+<a id="L-45" name="L-45"></a>    <span class="k">assert</span> <span class="n">result</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"unchanged"</span>
+<a id="L-46" name="L-46"></a>    <span class="n">s3_client</span><span class="o">.</span><span class="n">upload_file</span><span class="o">.</span><span class="n">assert_not_called</span><span class="p">()</span>
+<a id="L-47" name="L-47"></a>
+<a id="L-48" name="L-48"></a>
+<a id="L-49" name="L-49"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_upload_file_stores_checksum_metadata</span><span class="p">(</span><span class="n">upload_module</span><span class="p">,</span> <span class="n">monkeypatch</span><span class="p">,</span> <span class="n">tmp_path</span><span class="p">):</span>
+<a id="L-50" name="L-50"></a>    <span class="n">module</span><span class="p">,</span> <span class="n">s3_client</span> <span class="o">=</span> <span class="n">upload_module</span>
+<a id="L-51" name="L-51"></a>    <span class="n">file_path</span> <span class="o">=</span> <span class="n">tmp_path</span> <span class="o">/</span> <span class="s2">"customers.csv"</span>
+<a id="L-52" name="L-52"></a>    <span class="n">file_path</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s2">"customer_id</span><span class="se">\n</span><span class="s2">1</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<a id="L-53" name="L-53"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setattr</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="s2">"get_local_sha256_b64"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">_</span><span class="p">:</span> <span class="s2">"new-checksum"</span><span class="p">)</span>
+<a id="L-54" name="L-54"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setattr</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="s2">"is_same_checksum"</span><span class="p">,</span> <span class="k">lambda</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="kc">False</span><span class="p">)</span>
+<a id="L-55" name="L-55"></a>
+<a id="L-56" name="L-56"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">module</span><span class="o">.</span><span class="n">upload_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">file_path</span><span class="p">),</span> <span class="s2">"customers/key.csv"</span><span class="p">)</span>
+<a id="L-57" name="L-57"></a>
+<a id="L-58" name="L-58"></a>    <span class="k">assert</span> <span class="n">result</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"uploaded"</span>
+<a id="L-59" name="L-59"></a>    <span class="n">s3_client</span><span class="o">.</span><span class="n">upload_file</span><span class="o">.</span><span class="n">assert_called_once</span><span class="p">()</span>
+<a id="L-60" name="L-60"></a>    <span class="k">assert</span> <span class="n">s3_client</span><span class="o">.</span><span class="n">upload_file</span><span class="o">.</span><span class="n">call_args</span><span class="o">.</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">"ExtraArgs"</span><span class="p">][</span><span class="s2">"Metadata"</span><span class="p">]</span> <span class="o">==</span> <span class="p">{</span>
+<a id="L-61" name="L-61"></a>        <span class="s2">"sha256"</span><span class="p">:</span> <span class="s2">"new-checksum"</span>
+<a id="L-62" name="L-62"></a>    <span class="p">}</span>
+</code></pre></div></td></tr></table></div>
+</div>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>

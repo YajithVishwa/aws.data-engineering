@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 3 · Batch ETL · RetailFlow</title>
+<meta name="description" content="Glue 5 jobs from bronze to silver with bookmarks and reconciliation, then silver to gold. Data Quality rulesets, DataBrew profiling, and Spark tests run locally.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html" aria-current="page">Labs</a>
+      <a href="../code/index.html">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>All labs and sections</summary>
+  <nav aria-label="Labs">
+    <h4>Labs</h4>
+    <ol class="lab-list"><li><a href="lab-00.html"><span class="n">0</span><span class="t">Guardrails</span><span class="dot done"></span></a></li><li><a href="lab-01.html"><span class="n">1</span><span class="t">S3 data lake</span><span class="dot done"></span></a></li><li><a href="lab-02.html"><span class="n">2</span><span class="t">Glue Catalog + Athena</span><span class="dot done"></span></a></li><li><a href="lab-03.html" aria-current="page"><span class="n">3</span><span class="t">Batch ETL</span><span class="dot done"></span></a></li><li><a href="lab-04.html"><span class="n">4</span><span class="t">Databases &amp; ingestion</span><span class="dot wip"></span></a></li><li><a href="lab-05.html"><span class="n">5</span><span class="t">Streaming</span><span class="dot built"></span></a></li><li><a href="lab-06.html"><span class="n">6</span><span class="t">Warehouse &amp; lakehouse</span><span class="dot built"></span></a></li><li><a href="lab-07.html"><span class="n">7</span><span class="t">Orchestration</span><span class="dot built"></span></a></li><li><a href="lab-08.html"><span class="n">8</span><span class="t">Security &amp; governance</span><span class="dot built"></span></a></li><li><a href="lab-09.html"><span class="n">9</span><span class="t">Monitoring &amp; troubleshooting</span><span class="dot built"></span></a></li><li><a href="lab-10.html"><span class="n">10</span><span class="t">IaC, CI/CD &amp; BI</span><span class="dot built"></span></a></li><li><a href="lab-11.html"><span class="n">11</span><span class="t">Capstone</span><span class="dot built"></span></a></li></ol>
+    <h4>On this page</h4>
+    <ul class="toc"><li><a href="#files">Files</a></li><li><a href="#scenario">Scenario</a></li><li><a href="#architecture-youll-build">Architecture you&#x27;ll build</a></li><li><a href="#task-1--transformation-logic-developed-locally">Task 1 — Transformation logic, developed locally</a></li><li><a href="#task-2--bronze--silver-glue-job">Task 2 — Bronze → Silver Glue job</a></li><li><a href="#task-3--silver--gold-glue-job">Task 3 — Silver → Gold Glue job</a></li><li><a href="#task-4--data-quality--databrew">Task 4 — Data Quality + DataBrew</a></li><li><a href="#task-5--exam-notes">Task 5 — Exam notes</a></li><li><a href="#self-check">Self-check</a></li><li><a href="#cost--cleanup">Cost &amp; cleanup</a></li></ul>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span><a href="../index.html#labs">Labs</a><span>/</span>Lab 3</nav>
+  <header class="lab-head">
+    <div class="lab-top"><span class="lab-num big">3</span><span class="badge done">Done</span></div>
+    <h1>Lab 3 — Batch ETL: Bronze → Silver → Gold</h1>
+    <p class="lead">Glue 5 jobs from bronze to silver with bookmarks and reconciliation, then silver to gold. Data Quality rulesets, DataBrew profiling, and Spark tests run locally.</p>
+    <div class="chips"><span class="chip">Glue ETL</span><span class="chip">Glue Data Quality</span><span class="chip">DataBrew</span><span class="chip local">EMR → Glue image</span></div>
+  </header>
+  <section class="files-card" id="files">
+    <div class="files-head"><h2>Files</h2><a href="../code/labs/phase-03-batch-etl/README.md.html">Brief source</a></div>
+    <div class="file-group"><a class="folder" href="../code/index.html#src/transformation/glue_jobs/bronze_to_silver/">src/transformation/glue_jobs/bronze_to_silver/</a><ul><li><a href="../code/src/transformation/glue_jobs/bronze_to_silver/bronze_to_silver.py.html"><span class="ext">Python</span>bronze_to_silver.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/transformation/glue_jobs/silver_to_gold/">src/transformation/glue_jobs/silver_to_gold/</a><ul><li><a href="../code/src/transformation/glue_jobs/silver_to_gold/silver_to_gold.py.html"><span class="ext">Python</span>silver_to_gold.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/transformation/retailflow_transforms/">src/transformation/retailflow_transforms/</a><ul><li><a href="../code/src/transformation/retailflow_transforms/__init__.py.html"><span class="ext">Python</span>__init__.py</a></li><li><a href="../code/src/transformation/retailflow_transforms/cleaning.py.html"><span class="ext">Python</span>cleaning.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#infrastructure/cloudformation/">infrastructure/cloudformation/</a><ul><li><a href="../code/infrastructure/cloudformation/03-etl.yaml.html"><span class="ext">YAML</span>03-etl.yaml</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/setup/">scripts/setup/</a><ul><li><a href="../code/scripts/setup/deploy-phase03.ps1.html"><span class="ext">PowerShell</span>deploy-phase03.ps1</a></li><li><a href="../code/scripts/setup/package-transforms.ps1.html"><span class="ext">PowerShell</span>package-transforms.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#tests/unit/">tests/unit/</a><ul><li><a href="../code/tests/unit/test_transforms.py.html"><span class="ext">Python</span>test_transforms.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#docs/service-notes/">docs/service-notes/</a><ul><li><a href="../code/docs/service-notes/glue-etl.md.html"><span class="ext">Markdown</span>glue-etl.md</a></li></ul></div>
+  </section>
+  <article class="prose">
+<p><strong>Domain focus:</strong> Data Ingestion &amp; Transformation (34%) · Data Operations (22%)
+<strong>Time:</strong> 10–14 hours (two weeks) · <strong>Cost:</strong> about $1–2 of credits
+(Glue 5 job = 2 × G.1X workers ≈ 2 DPU × $0.44/DPU-hour, billed per second with a 1-minute minimum → ≈ $0.03–0.05 per short run)
+<strong>Prerequisites:</strong> Lab 2 crawler tables, Docker Desktop running</p>
+<h2 id="scenario">Scenario</h2>
+<p>The raw layer is messy on purpose (see <code>data/sample/_manifest.json</code>: duplicates, bad timestamps,
+unknown customers, non-positive quantities and prices, malformed JSON, late events). Build the pipeline that
+turns it into <strong>trustworthy silver tables</strong> and <strong>business-ready gold tables</strong>. <strong>No record may
+silently disappear</strong>: every raw row ends up in silver <em>or</em> in quarantine, with a reason.</p>
+<p>Lessons from earlier labs you must apply:</p>
+<ul>
+<li><strong>Deduplicate first, then validate.</strong> (Lab 2: 243 bad rows, but only 240 distinct orders)</li>
+<li>Glue jobs read the <strong>crawler tables</strong> (<code>retailflow_raw.orders</code> etc.), <strong>not</strong> <code>orders_projected</code>.</li>
+</ul>
+<h3 id="-known-trap-in-your-raw-catalog-retailflow_rawproducts-found-2026-11-25">⚠️ Known trap in your raw catalog: <code>retailflow_raw.products</code> (found 2026-11-25)</h3>
+<ul>
+<li>191 of 500 product rows have a <code>supplier</code> with a comma inside quotes (<code>&quot;Smith, Allen and Patel&quot;</code>).
+The table uses <strong>LazySimpleSerDe</strong>, which ignores quotes, so those rows split at the comma and every column after <code>supplier</code> shifts.</li>
+<li>The crawler also typed <code>is_active</code> as <strong>bigint</strong>, but the file holds <code>true/TRUE/false/1</code>. Result in Athena: <strong>427 of 500 rows have NULL <code>is_active</code></strong>.
+This is silent data loss: nothing errors.</li>
+<li>The crawler won't reclassify the file by itself (you met this with <code>customers</code> in Lab 2).</li>
+<li><strong>You decide how to fix it</strong> and justify it in your notes. Options include: read products in the Glue job straight from S3 with
+Spark's CSV reader (<code>header</code>, <code>quote</code>, <code>escape</code> options) instead of the catalog; change the table to <strong>OpenCSVSerde</strong>; or
+re-trigger classification with your custom CSV classifier. Whatever you choose, silver <code>products.is_active</code> must be correct for all 500 rows.</li>
+</ul>
+<h2 id="architecture-youll-build">Architecture you'll build</h2>
+<pre class="hl"><code>retailflow_raw.*  ──(Glue job: bronze_to_silver, bookmarks)──►  retailflow_curated.&lt;dataset&gt;          (silver, Parquet)
+   (crawler tables)                                       └──►  retailflow_curated.quarantine_&lt;dataset&gt; (bad rows + reason)
+retailflow_curated.* ──(Glue job: silver_to_gold)──►  retailflow_gold.daily_sales / customer_ltv / product_funnel
+                     └──(Glue Data Quality ruleset)──►  DQ results
+retailflow_raw.products ──(DataBrew profile job)──►  profile report
+</code></pre>
+<hr />
+<h2 id="task-1--transformation-logic-developed-locally">Task 1 — Transformation logic, developed locally</h2>
+<p>Put all business logic in a <strong>plain Python package</strong> that has no Glue imports, so it runs anywhere:
+<strong><code>src/transformation/retailflow_transforms/</code></strong> (with <code>__init__.py</code>).</p>
+<ol>
+<li>
+<p>Check the Glue image works. The first run downloads about 3–5 GB:</p>
+<pre class="hl"><code><span class="n">docker</span> <span class="n">compose</span> <span class="o">-f</span> <span class="n">local</span><span class="p">/</span><span class="n">docker-compose</span><span class="p">.</span><span class="n">yml</span> <span class="p">-</span><span class="n">-profile</span> <span class="n">spark</span> <span class="n">run</span> <span class="p">-</span><span class="n">-rm</span> <span class="n">glue-spark</span>
+</code></pre>
+<p>Expected output: <code>Glue image OK: pyspark 3.5.x python 3.11.x</code>.</p>
+</li>
+<li>
+<p>Write at least these functions. Each takes a Spark DataFrame and returns <strong><code>(good_df, quarantine_df)</code></strong>, and
+<code>quarantine_df</code> has an extra <strong><code>dq_reason</code></strong> column:</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Must handle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clean_orders(orders, customers)</code></td>
+<td>dedupe → parse <code>order_ts</code> (quarantine unparseable) → <code>status</code> upper-case → <code>order_total</code> as <code>DECIMAL(12,2)</code> → quarantine unknown <code>customer_id</code></td>
+</tr>
+<tr>
+<td><code>clean_order_items(items)</code></td>
+<td>dedupe → quarantine <code>quantity &lt;= 0</code> → <code>unit_price</code> as DECIMAL</td>
+</tr>
+<tr>
+<td><code>clean_customers(customers)</code></td>
+<td>dedupe on <code>customer_id</code> → trim + Title-case <code>city</code> → empty email → NULL (keep the row, flag it with a boolean <code>email_missing</code>)</td>
+</tr>
+<tr>
+<td><code>clean_products(products)</code></td>
+<td>quarantine <code>price &lt;= 0</code> → empty category → <code>&#x27;unknown&#x27;</code> → normalise <code>is_active</code> (<code>true/TRUE/1</code>) to boolean</td>
+</tr>
+<tr>
+<td><code>clean_clickstream(events)</code></td>
+<td>quarantine malformed rows (all-NULL, see Lab 2) → dedupe on <code>event_id</code> → parse <code>event_ts</code> → flatten <code>device.type</code>, <code>geo.country</code> → add <strong><code>event_date</code></strong> from <code>event_ts</code> (<strong>event time, not file date</strong>, so late events land on the right day)</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Tests:</strong> <a class="file-ref" href="../code/tests/unit/test_transforms.py.html"><code>tests/unit/test_transforms.py</code></a> with at least <strong>6</strong> pytest tests using small hand-made DataFrames
+(a local <code>SparkSession</code> fixture). Each defect type should have a test. Run them in the container:</p>
+<pre class="hl"><code><span class="n">docker</span> <span class="n">compose</span> <span class="o">-f</span> <span class="n">local</span><span class="p">/</span><span class="n">docker-compose</span><span class="p">.</span><span class="n">yml</span> <span class="p">-</span><span class="n">-profile</span> <span class="n">spark</span> <span class="n">run</span> <span class="p">-</span><span class="n">-rm</span> <span class="n">glue-spark</span> <span class="s2">"python3 -m pytest tests/unit/test_transforms.py -q"</span>
+</code></pre>
+<p>Paste the final pytest summary line into <a class="file-ref" href="../code/docs/service-notes/glue-etl.md.html"><code>docs/service-notes/glue-etl.md</code></a>.</p>
+</li>
+<li>
+<p><strong>Packaging:</strong> <a class="file-ref" href="../code/scripts/setup/package-transforms.ps1.html"><code>scripts/setup/package-transforms.ps1</code></a> zips the package and uploads it to
+<code>s3://&lt;scripts-bucket&gt;/glue/libs/retailflow_transforms.zip</code>. Glue jobs load it with <code>--extra-py-files</code>.</p>
+</li>
+</ol>
+<h3 id="task-1-guide-the-split-pattern-and-its-traps">Task 1 guide: the split pattern and its traps</h3>
+<p>These rules come from mistakes made while writing <code>clean_orders</code> and <code>clean_order_items</code>. They apply to every
+<code>clean_*</code> function you still have to write.</p>
+<p><strong>The one rule:</strong> every input row ends up in <strong>exactly one</strong> output: good <em>or</em> quarantine. Never both, never neither.</p>
+<p><strong>Shape of every function:</strong></p>
+<ol>
+<li><strong>Dedupe first.</strong></li>
+<li>For each check, split the remaining rows in two: rows that fail go to quarantine with a <code>dq_reason</code>, rows that pass go on to the next check.</li>
+<li>Run <strong>type clean-up (casts, upper-casing, trimming) on the good rows only</strong>, at the end.</li>
+<li><code>unionByName</code> the quarantine pieces and return <code>(good, quarantine)</code>.</li>
+</ol>
+<p><strong>Traps you will hit:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Trap</th>
+<th>What goes wrong</th>
+<th>Do this instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Returning the pre-check DataFrame as <code>good</code></td>
+<td>Bad rows land in silver <em>and</em> quarantine. Reconciliation overcounts.</td>
+<td><code>good</code> must be the output of the last check, not an earlier variable.</td>
+</tr>
+<tr>
+<td>Filtering a DataFrame that is already filtered (<code>isNull()</code> then <code>isNotNull()</code> on the same frame)</td>
+<td><code>good</code> is always empty. Every valid row is silently lost.</td>
+<td>Split the <em>same unfiltered</em> frame two ways.</td>
+</tr>
+<tr>
+<td>NULL in a filter</td>
+<td><code>NULL &gt; 0</code> and <code>NULL &lt;= 0</code> are both NULL, and <code>filter</code> drops NULL. The row matches neither side and vanishes.</td>
+<td>Define one condition <code>is_good</code>; quarantine = <code>~is_good | col.isNull()</code>.</td>
+</tr>
+<tr>
+<td>Left join + <code>isNull()</code> to find unknown keys</td>
+<td>Pulls in the other table's columns, and <strong>duplicates rows</strong> when the other table has duplicate keys.</td>
+<td><code>left_anti</code> join = rows with <strong>no</strong> match; <code>left_semi</code> join = rows <strong>with</strong> a match. Neither adds columns or rows. (DEA-C01 asks about these.)</td>
+</tr>
+<tr>
+<td>Date pattern letters</td>
+<td><code>YYYY</code> is week-based year: Spark 3 rejects it. <code>hh</code> is the 12-hour clock, so <code>20:39:28</code> fails.</td>
+<td><code>yyyy</code> for year, <code>HH</code> for 0–23 hours, <code>mm</code> minutes, <code>MM</code> months.</td>
+</tr>
+<tr>
+<td>Overwriting the raw column when parsing</td>
+<td>Quarantine shows NULL instead of the bad value, so you can't see what arrived.</td>
+<td>Parse into a new column (e.g. <code>order_ts_parsed</code>); swap it in on the good side only.</td>
+</tr>
+<tr>
+<td>Casting before the split</td>
+<td>Quarantine gets cast values. A bad <code>&quot;12,50&quot;</code> becomes NULL there too.</td>
+<td>Cast after the split, on <code>good</code> only. Quarantine keeps raw values.</td>
+</tr>
+<tr>
+<td>One row failing two checks</td>
+<td>Counted twice in quarantine.</td>
+<td>Run checks in sequence: each check only sees rows that passed the previous one.</td>
+</tr>
+<tr>
+<td><code>F.lit</code> forgotten</td>
+<td><code>withColumn(&#x27;dq_reason&#x27;, &#x27;text&#x27;)</code> throws: it needs a Column.</td>
+<td><code>F.lit(&#x27;text&#x27;)</code>.</td>
+</tr>
+<tr>
+<td>Comparing a <strong>string</strong> column to a number</td>
+<td><code>&quot;abc&quot; &gt; 0</code> is NULL, but <code>isNull()</code> on the raw value is false. The row is lost.</td>
+<td>Check the crawler type. If it's a string, cast first and quarantine rows where the cast gives NULL.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decisions to justify in your notes</strong> (no single right answer):</p>
+<ul>
+<li>Dedupe key: full-row <code>dropDuplicates()</code> removes only exact copies. Business keys (<code>order_id</code>; <code>order_id</code> + <code>line_number</code>) also catch re-sent rows with changed values.</li>
+<li>Which version wins when deduping on a key: <code>updated_at</code> (newest version of the record) or <code>order_ts</code>?</li>
+<li>One <code>dq_reason</code> per check (<code>unparseable_order_ts</code>, <code>unknown_customer_id</code>, ...) or one generic reason?</li>
+</ul>
+<p><strong>Self-check every function before you move on:</strong></p>
+<pre class="hl"><code><span class="k">assert</span> <span class="n">good</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">+</span> <span class="n">quarantine</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">==</span> <span class="n">deduped_input</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>   <span class="c1"># nothing lost, nothing doubled</span>
+<span class="k">assert</span> <span class="n">good</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span>                                              <span class="c1"># catches "good is always empty"</span>
+<span class="c1"># no business key appears in both outputs</span>
+<span class="k">assert</span> <span class="ow">not</span> <span class="p">({</span><span class="n">r</span><span class="o">.</span><span class="n">order_id</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">good</span><span class="o">.</span><span class="n">collect</span><span class="p">()}</span> <span class="o">&amp;</span> <span class="p">{</span><span class="n">r</span><span class="o">.</span><span class="n">order_id</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">quarantine</span><span class="o">.</span><span class="n">collect</span><span class="p">()})</span>
+</code></pre>
+<p><strong>What your tests should cover</strong> (one small fixture can hit most of these):</p>
+<ul>
+<li>an exact duplicate row</li>
+<li>a valid evening timestamp (<code>20:00:00</code>) and an unparseable one (<code>01/11/2026 00:54</code>)</li>
+<li>an unknown key and a NULL key (e.g. <code>customer_id</code>)</li>
+<li>duplicate keys in the lookup table (<code>customers</code>), to prove orders aren't duplicated</li>
+<li>NULL, zero and negative values in numeric checks</li>
+<li>the three assertions above, plus the output schema (e.g. <code>order_total</code> is <code>decimal(12,2)</code>)</li>
+</ul>
+<h2 id="task-2--bronze--silver-glue-job">Task 2 — Bronze → Silver Glue job</h2>
+<p><strong><a class="file-ref" href="../code/src/transformation/glue_jobs/bronze_to_silver/bronze_to_silver.py.html"><code>src/transformation/glue_jobs/bronze_to_silver/bronze_to_silver.py</code></a></strong> + CloudFormation
+<strong><a class="file-ref" href="../code/infrastructure/cloudformation/03-etl.yaml.html"><code>infrastructure/cloudformation/03-etl.yaml</code></a></strong> deployed as stack <strong><code>retailflow-03-etl</code></strong>
+(with a re-runnable <a class="file-ref" href="../code/scripts/setup/deploy-phase03.ps1.html"><code>scripts/setup/deploy-phase03.ps1</code></a> that also uploads the job scripts to the scripts bucket).</p>
+<p><strong>IAM role <code>retailflow-glue-etl-role</code></strong> (least privilege):</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>AWSGlueServiceRole</code> managed policy</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> S3 <strong>read</strong> on the raw bucket and the scripts bucket, <strong>read/write</strong> on curated and analytics. No <code>s3:*</code>, no <code>Resource: &quot;*&quot;</code> for S3.</li>
+</ul>
+<p><strong>Glue job <code>retailflow-bronze-to-silver</code>:</strong></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>GlueVersion: &quot;5.0&quot;</code>, <code>WorkerType: G.1X</code>, <code>NumberOfWorkers: 2</code>, <code>Timeout</code> ≤ 30 minutes, <code>MaxRetries: 0</code></p>
+</li>
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>--job-bookmark-option job-bookmark-enable</code> (and a <code>transformation_ctx</code> on every source)</p>
+</li>
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>--extra-py-files</code> → your zip · <code>--enable-metrics</code> · <code>--enable-continuous-cloudwatch-log</code></p>
+</li>
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Reads the <strong>crawler tables</strong> in <code>retailflow_raw</code> through the Data Catalog</p>
+</li>
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Writes silver tables <strong>into <code>retailflow_curated</code></strong> as Snappy Parquet, <strong>registering them in the catalog from the job</strong> (no crawler for silver):</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Partitioned by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orders</code></td>
+<td><code>order_date</code></td>
+</tr>
+<tr>
+<td><code>order_items</code></td>
+<td><code>order_date</code></td>
+</tr>
+<tr>
+<td><code>customers</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>products</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>clickstream</code></td>
+<td><code>event_date</code></td>
+</tr>
+<tr>
+<td><code>quarantine_&lt;dataset&gt;</code> (one per dataset, or one table with a <code>dataset</code> column)</td>
+<td>your choice</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Run it <strong>twice</strong>. The second run must process nothing new (bookmarks). Record both runs' durations and row counts in your notes.</p>
+</li>
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Reconciliation</strong> in notes: for orders, raw rows = silver + quarantine + duplicates removed. Show the numbers.</p>
+</li>
+</ul>
+<h2 id="task-3--silver--gold-glue-job">Task 3 — Silver → Gold Glue job</h2>
+<p><strong><a class="file-ref" href="../code/src/transformation/glue_jobs/silver_to_gold/silver_to_gold.py.html"><code>src/transformation/glue_jobs/silver_to_gold/silver_to_gold.py</code></a></strong>, job <strong><code>retailflow-silver-to-gold</code></strong> (same settings),
+database <strong><code>retailflow_gold</code></strong> (in your template), output under <code>s3://&lt;analytics-bucket&gt;/gold/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Gold table</th>
+<th>Grain</th>
+<th>Columns (at least)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>daily_sales</code></td>
+<td>one row per <code>order_date</code> × <code>category</code></td>
+<td>orders, units, revenue, avg_order_value</td>
+</tr>
+<tr>
+<td><code>customer_ltv</code></td>
+<td>one row per customer</td>
+<td>first_order_date, last_order_date, order_count, lifetime_revenue, loyalty_tier, city</td>
+</tr>
+<tr>
+<td><code>product_funnel</code></td>
+<td>one row per product</td>
+<td>product_views, add_to_carts, purchases, view_to_purchase_rate</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Use <strong>only delivered/shipped orders</strong> for revenue (decide how to treat CANCELLED/RETURNED, and justify it in your notes).</li>
+<li>Gold can be a full overwrite each run. Explain in your notes why bookmarks don't fit aggregates.</li>
+</ul>
+<h2 id="task-4--data-quality--databrew">Task 4 — Data Quality + DataBrew</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Glue Data Quality ruleset</strong> <code>retailflow-silver-orders-dq</code> (in your template, <code>AWS::Glue::DataQualityRuleset</code>) on
+<code>retailflow_curated.orders</code>, with <strong>at least 6 DQDL rules</strong>: completeness, uniqueness, a value range, an allowed-values list,
+a row-count bound, and one of your choice (e.g. <code>ColumnLength</code>, <code>CustomSql</code>, <code>ReferentialIntegrity</code>).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Run an evaluation (console or <code>aws glue start-data-quality-ruleset-evaluation-run</code> with 2 workers). Get a score, look at any failing rule, and explain it in your notes.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>DataBrew:</strong> a dataset on <code>retailflow_raw.products</code> + a <strong>profile job</strong>, run once. Note two findings from the profile.
+(DataBrew profile jobs bill per node-minute. Set max capacity to 1–2 nodes.)</li>
+</ul>
+<h2 id="task-5--exam-notes">Task 5 — Exam notes</h2>
+<p><strong><a class="file-ref" href="../code/docs/service-notes/glue-etl.md.html"><code>docs/service-notes/glue-etl.md</code></a></strong> (your measurements, reconciliation and test output also go here). Answer:</p>
+<ol>
+<li>DPUs and worker types (G.025X, G.1X, G.2X, G.4X/8X, Z.2X); the <strong>Flex</strong> execution class: when to use it and the trade-off.</li>
+<li>Job bookmarks: how do they track state for S3 and for JDBC sources? Limitations, and how to reset or rewind.</li>
+<li>DynamicFrame vs DataFrame; <code>resolveChoice</code>, <code>relationalize</code>, <code>ApplyMapping</code>, and when to convert between them.</li>
+<li><code>push_down_predicate</code> vs <code>catalogPartitionPredicate</code>, and how partition pruning reaches Glue.</li>
+<li>The small-files problem in Glue: <code>groupFiles</code>/<code>groupSize</code>, and <code>coalesce</code> vs <code>repartition</code> before writing.</li>
+<li>Glue vs <strong>EMR</strong> vs Lambda vs Athena CTAS: pick one for 4 different scenarios and justify it.</li>
+<li><strong>EMR theory</strong> (the Free plan blocks it): primary/core/task nodes, which can be Spot, EMRFS vs HDFS, EMR Serverless, EMR on EKS, transient vs long-running clusters.</li>
+<li>Glue Data Quality vs Deequ; what DQDL is; how to stop a pipeline on a failed rule.</li>
+<li>DataBrew: what it's for, recipes vs profile jobs, who it targets.</li>
+<li>Writing to the catalog from a job (<code>enableUpdateCatalog</code>, <code>partitionKeys</code>); schema evolution of silver tables.</li>
+</ol>
+<hr />
+<h2 id="self-check">Self-check</h2>
+<p>Check every task's result yourself (console, AWS CLI or Athena), then run:</p>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">utils</span><span class="p">\</span><span class="n">check-costs</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<h2 id="cost--cleanup">Cost &amp; cleanup</h2>
+<ul>
+<li>Keep <code>NumberOfWorkers: 2</code> and short timeouts while developing. Iterate <strong>locally in Docker</strong> and run on AWS only when tests pass.</li>
+<li>Glue interactive sessions (notebooks in Glue Studio) bill while idle. Stop them, or set a 30-minute idle timeout.</li>
+<li>Nothing in this lab runs continuously, so there's nothing to tear down. Check with <a class="file-ref" href="../code/scripts/utils/check-costs.ps1.html"><code>scripts\utils\check-costs.ps1</code></a> anyway.</li>
+</ul>
+
+  </article>
+  <nav class="pager" aria-label="Previous and next lab"><a class="prev" href="lab-02.html"><small>Previous</small>Lab 2 · Glue Catalog + Athena</a><a class="next" href="lab-04.html"><small>Next</small>Lab 4 · Databases &amp; ingestion</a></nav>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publish-LambdaZip.ps1 · RetailFlow code</title>
+<meta name="description" content="Source of scripts/utils/Publish-LambdaZip.ps1 in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="scripts/utils/Publish-LambdaZip.ps1"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#scripts/">scripts</a><span>/</span><a href="../../index.html#scripts/utils/">utils</a><span>/</span><b>Publish-LambdaZip.ps1</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">PowerShell</span>
+      <span class="muted">35 lines</span>
+      <span class="used"><a class="chip" href="../../../labs/lab-05.html">Lab 5</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/scripts/utils/Publish-LambdaZip.ps1">View on GitHub</a>
+    </div>
+    <div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="c"># Helpers dot-sourced by the deploy scripts.</span>
+<a id="L-2" name="L-2"></a><span class="c">#   Publish-LambdaZip: zips a folder's .py files and uploads them under a content hash, so a code change</span>
+<a id="L-3" name="L-3"></a><span class="c">#                      gives a new S3 key and CloudFormation updates the function.</span>
+<a id="L-4" name="L-4"></a><span class="c">#   Get-StackOutput:   reads one output from a deployed stack.</span>
+<a id="L-5" name="L-5"></a><span class="k">function</span> <span class="nb">Publish-LambdaZip</span> <span class="p">{</span>
+<a id="L-6" name="L-6"></a>    <span class="k">param</span><span class="p">(</span>
+<a id="L-7" name="L-7"></a>        <span class="p">[</span><span class="k">Parameter</span><span class="p">(</span><span class="k">Mandatory</span><span class="p">)]</span><span class="no">[string]</span><span class="nv">$SourceDir</span><span class="p">,</span>
+<a id="L-8" name="L-8"></a>        <span class="p">[</span><span class="k">Parameter</span><span class="p">(</span><span class="k">Mandatory</span><span class="p">)]</span><span class="no">[string]</span><span class="nv">$Name</span>
+<a id="L-9" name="L-9"></a>    <span class="p">)</span>
+<a id="L-10" name="L-10"></a>    <span class="nv">$buildDir</span> <span class="p">=</span> <span class="nb">Join-Path</span> <span class="nv">$ProjectRoot</span> <span class="s1">'build'</span>
+<a id="L-11" name="L-11"></a>    <span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Force</span> <span class="nv">$buildDir</span> <span class="p">|</span> <span class="nb">Out-Null</span>
+<a id="L-12" name="L-12"></a>    <span class="nv">$zip</span> <span class="p">=</span> <span class="nb">Join-Path</span> <span class="nv">$buildDir</span> <span class="s2">"$Name.zip"</span>
+<a id="L-13" name="L-13"></a>    <span class="nv">$files</span> <span class="p">=</span> <span class="nb">Get-ChildItem</span> <span class="nv">$SourceDir</span> <span class="n">-Filter</span> <span class="p">*.</span><span class="n">py</span> <span class="o">-File</span>
+<a id="L-14" name="L-14"></a>    <span class="k">if</span> <span class="p">(</span><span class="o">-not</span> <span class="nv">$files</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s2">"No .py files in $SourceDir"</span> <span class="p">}</span>
+<a id="L-15" name="L-15"></a>    <span class="nb">Compress-Archive</span> <span class="n">-Path</span> <span class="nv">$files</span><span class="p">.</span><span class="n">FullName</span> <span class="n">-DestinationPath</span> <span class="nv">$zip</span> <span class="n">-Force</span>
+<a id="L-16" name="L-16"></a>
+<a id="L-17" name="L-17"></a>    <span class="nv">$hash</span> <span class="p">=</span> <span class="p">(</span><span class="nb">Get-FileHash</span> <span class="nv">$zip</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span><span class="p">).</span><span class="n">Hash</span><span class="p">.</span><span class="n">Substring</span><span class="p">(</span><span class="n">0</span><span class="p">,</span> <span class="n">12</span><span class="p">).</span><span class="n">ToLower</span><span class="p">()</span>
+<a id="L-18" name="L-18"></a>    <span class="nv">$key</span> <span class="p">=</span> <span class="s2">"lambda/$Name-$hash.zip"</span>
+<a id="L-19" name="L-19"></a>    <span class="n">aws</span> <span class="n">s3</span> <span class="nb">cp </span><span class="nv">$zip</span> <span class="s2">"s3://$env:SCRIPTS_BUCKET/$key"</span> <span class="p">-</span><span class="n">-only-show-errors</span>
+<a id="L-20" name="L-20"></a>    <span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="k">throw</span> <span class="s2">"Upload of $Name.zip failed"</span> <span class="p">}</span>
+<a id="L-21" name="L-21"></a>    <span class="k">return</span> <span class="nv">$key</span>
+<a id="L-22" name="L-22"></a><span class="p">}</span>
+<a id="L-23" name="L-23"></a>
+<a id="L-24" name="L-24"></a><span class="k">function</span> <span class="nb">Get-StackOutput</span> <span class="p">{</span>
+<a id="L-25" name="L-25"></a>    <span class="k">param</span><span class="p">(</span>
+<a id="L-26" name="L-26"></a>        <span class="p">[</span><span class="k">Parameter</span><span class="p">(</span><span class="k">Mandatory</span><span class="p">)]</span><span class="no">[string]</span><span class="nv">$StackName</span><span class="p">,</span>
+<a id="L-27" name="L-27"></a>        <span class="p">[</span><span class="k">Parameter</span><span class="p">(</span><span class="k">Mandatory</span><span class="p">)]</span><span class="no">[string]</span><span class="nv">$OutputKey</span>
+<a id="L-28" name="L-28"></a>    <span class="p">)</span>
+<a id="L-29" name="L-29"></a>    <span class="nv">$value</span> <span class="p">=</span> <span class="n">aws</span> <span class="n">cloudformation</span> <span class="n">describe-stacks</span> <span class="p">-</span><span class="n">-stack-name</span> <span class="nv">$StackName</span> <span class="p">`</span>
+<a id="L-30" name="L-30"></a>        <span class="p">-</span><span class="n">-query</span> <span class="s2">"Stacks[0].Outputs[?OutputKey=='$OutputKey'].OutputValue | [0]"</span> <span class="p">-</span><span class="n">-output</span> <span class="n">text</span>
+<a id="L-31" name="L-31"></a>    <span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-ne</span> <span class="n">0</span> <span class="o">-or</span> <span class="nv">$value</span> <span class="o">-eq</span> <span class="s1">'None'</span> <span class="o">-or</span> <span class="no">[string]</span><span class="p">::</span><span class="n">IsNullOrWhiteSpace</span><span class="p">(</span><span class="nv">$value</span><span class="p">))</span> <span class="p">{</span>
+<a id="L-32" name="L-32"></a>        <span class="k">throw</span> <span class="s2">"Output $OutputKey not found on stack $StackName"</span>
+<a id="L-33" name="L-33"></a>    <span class="p">}</span>
+<a id="L-34" name="L-34"></a>    <span class="k">return</span> <span class="nv">$value</span>
+<a id="L-35" name="L-35"></a><span class="p">}</span>
+</code></pre></div></td></tr></table></div>
+</div>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>

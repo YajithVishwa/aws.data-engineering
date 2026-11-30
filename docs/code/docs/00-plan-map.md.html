@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00-plan-map.md · RetailFlow code</title>
+<meta name="description" content="Source of docs/00-plan-map.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../index.html#architecture">Architecture</a>
+      <a href="../../labs/lab-00.html">Labs</a>
+      <a href="../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="docs/00-plan-map.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../index.html">code</a><span>/</span><a href="../index.html#docs/">docs</a><span>/</span><b>00-plan-map.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">153 lines</span>
+      <span class="used"><span class="muted">Shared</span></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/docs/00-plan-map.md">View on GitHub</a>
+    </div>
+    <article class="prose"><h1>Plan Map — RetailFlow Data Platform (Free plan edition)</h1>
+<p><strong>Goal:</strong> pass DEA-C01 by building one connected platform yourself, lab by lab.
+<strong>Account:</strong> AWS Free plan, <code>ap-southeast-2</code> (Sydney). Some exam services are blocked on the Free
+plan — those are practiced <strong>locally in Docker</strong> (same APIs / same concepts) or as <strong>theory drills</strong>.
+<strong>Duration:</strong> ~10 weeks at 8–10 hrs/week.</p>
+<h2 id="how-this-works">How this works</h2>
+<pre class="hl"><code>flowchart LR
+    A[Read lab brief&lt;br/&gt;labs/phase-NN/README.md] --&gt; B[Build it yourself&lt;br/&gt;code + IaC + notes]
+    B --&gt; C[Self-check&lt;br/&gt;run it, query it, tear it down]
+    C --&gt; D[Next lab]
+</code></pre>
+<ul>
+<li><strong>Claude builds the platform</strong> (data, tooling, briefs). <strong>You build the solution.</strong></li>
+<li>Stuck? Ask for a <em>hint</em> — you get a nudge, not the answer.</li>
+</ul>
+<p><strong>Legend:</strong> ☁️ AWS hands-on (Free plan) · 💻 Local Docker substitute · 📘 Theory drill</p>
+<h2 id="exam-domains--phases">Exam domains → phases</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Domain</th>
+<th>Weight</th>
+<th>Phases</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Data Ingestion and Transformation</td>
+<td>34%</td>
+<td>3, 4, 5, 7</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Data Store Management</td>
+<td>26%</td>
+<td>1, 2, 4, 6</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Data Operations and Support</td>
+<td>22%</td>
+<td>7, 9, 10</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Data Security and Governance</td>
+<td>18%</td>
+<td>0, 8 (+ inside every phase)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="roadmap">Roadmap</h2>
+<pre class="hl"><code>flowchart LR
+    P0[0 Guardrails ✅] --&gt; P1[1 S3 lake] --&gt; P2[2 Catalog +&lt;br/&gt;Athena] --&gt; P3[3 Batch ETL]
+    P3 --&gt; P4[4 Databases &amp;&lt;br/&gt;ingestion] --&gt; P5[5 Streaming] --&gt; P6[6 Warehouse /&lt;br/&gt;lakehouse]
+    P6 --&gt; P7[7 Orchestration] --&gt; P8[8 Security &amp;&lt;br/&gt;governance] --&gt; P9[9 Monitoring] --&gt; P10[10 IaC, CI/CD, BI] --&gt; P11[11 Exam review]
+</code></pre>
+<hr />
+<h2 id="phase-0--guardrails--done-2026-11-21">Phase 0 — Guardrails ✅ (done 2026-11-21)</h2>
+<p>Budgets, anomaly detection, alert topic, CloudTrail. Your remaining manual steps: root MFA,
+confirm SNS email. Details: <a href="../../labs/lab-00.html">phases/phase-00-account-setup.md</a>.</p>
+<h2 id="phase-1--s3-data-lake-week-1--lab-brief">Phase 1 — S3 data lake (Week 1) → <a href="../../labs/lab-01.html">lab brief</a></h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CloudFormation for 5 buckets (raw/curated/analytics/athena-results/scripts): encryption, versioning, block public access, TLS-only policy, lifecycle, access logs, EventBridge notifications</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Python uploader → Hive-style partitions (<code>key=value/</code>), multipart, idempotent</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Versioning experiment (overwrite, delete, restore)</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Notes: storage classes, consistency, prefixes &amp; request rates, formats</td>
+<td>📘</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-2--glue-data-catalog--athena-week-2">Phase 2 — Glue Data Catalog + Athena (Week 2)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Glue crawler + database over raw; inspect schemas, classifiers, partitions</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Athena workgroup with per-query scan limit, results bucket, encryption</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>CTAS CSV → Parquet (Snappy, partitioned); compare bytes scanned</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Partition management: <code>MSCK REPAIR</code> vs <code>ALTER TABLE ADD PARTITION</code> vs partition projection</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Iceberg table: <code>MERGE</code>, time travel, <code>OPTIMIZE</code>, <code>VACUUM</code></td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Notes: federated query, Athena for Spark, Glue Schema Registry</td>
+<td>📘</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-3--batch-etl-weeks-34">Phase 3 — Batch ETL (Weeks 3–4)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Develop PySpark transforms locally in the AWS Glue Docker image + pytest</td>
+<td>💻</td>
+</tr>
+<tr>
+<td>Glue job bronze → silver (dedupe, types, bad-record quarantine, Parquet, partitions, bookmarks)</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Glue job silver → gold (daily sales, customer LTV, funnel)</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Glue Data Quality ruleset (DQDL) + fail/warn behaviour</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Glue Python shell job (cheap small task)</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>DataBrew profile job + recipe on products</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>EMR (EC2 node types, Spot, EMRFS, EMR Serverless, EMR on EKS), Hive/Presto/HBase</td>
+<td>📘 (EMR blocked)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-4--databases--batch-ingestion-week-5">Phase 4 — Databases &amp; batch ingestion (Week 5)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RDS PostgreSQL <code>db.t4g.micro</code>, load orders; credentials in Secrets Manager</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Glue JDBC connection + incremental extract using a watermark (<code>updated_at</code>) — your &quot;CDC-lite&quot;</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>DynamoDB <code>carts</code> table: PK/SK design, GSI, on-demand capacity, TTL</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>DynamoDB Streams → Lambda → S3 change log</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>DynamoDB export to S3 → Athena</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>DMS (instances, endpoints, full load / CDC, table mappings, SCT, DMS Serverless), AppFlow, DataSync, Transfer Family, Snow, Aurora zero-ETL</td>
+<td>📘 (DMS blocked)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-5--streaming-week-6">Phase 5 — Streaming (Week 6)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Kinesis Data Streams</strong> producer/consumer with boto3 against LocalStack (identical API: shards, partition keys, sequence numbers, <code>GetRecords</code>, resharding)</td>
+<td>💻</td>
+</tr>
+<tr>
+<td><strong>Firehose</strong> delivery stream → S3 with buffering on LocalStack</td>
+<td>💻</td>
+</tr>
+<tr>
+<td><strong>Kafka</strong> in Docker: topics, partitions, consumer groups, offsets (= MSK concepts)</td>
+<td>💻</td>
+</tr>
+<tr>
+<td>Spark Structured Streaming windows + watermarks (= Flink / Glue streaming concepts)</td>
+<td>💻</td>
+</tr>
+<tr>
+<td>SQS → Lambda micro-batcher writing to S3 (batch size, batch window, DLQ, partial batch failure)</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>EventBridge Pipes: DynamoDB stream → filter → SQS</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Kinesis limits &amp; errors, enhanced fan-out, KCL, Firehose transforms/format conversion, MSK Serverless/Connect, Managed Flink</td>
+<td>📘</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-6--warehouse--lakehouse-week-7">Phase 6 — Warehouse &amp; lakehouse (Week 7)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gold <strong>star schema</strong> (fact_sales, dim_customer, dim_product, dim_date) as Iceberg tables queried by Athena</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>SCD Type 2 <code>dim_customer</code> with Iceberg <code>MERGE</code></td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Same star schema in local Postgres using Redshift-style SQL: <code>COPY</code>-like loads, materialized views, <code>MERGE</code>, stored procedure</td>
+<td>💻</td>
+</tr>
+<tr>
+<td>Write Redshift DDL with DISTSTYLE/DISTKEY/SORTKEY choices + justification</td>
+<td>📘</td>
+</tr>
+<tr>
+<td>Redshift: RA3/Serverless, Spectrum, WLM, concurrency scaling, data sharing, federated query, streaming ingestion, zero-ETL, <code>VACUUM</code>/<code>ANALYZE</code></td>
+<td>📘 (Redshift blocked)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-7--orchestration-week-8">Phase 7 — Orchestration (Week 8)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EventBridge rule: object created in raw → start pipeline</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Step Functions: crawler → silver job → DQ → gold job → SNS, with Retry/Catch</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>EventBridge Scheduler nightly run</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Glue Workflow + triggers version of the same pipeline</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Airflow in Docker with an equivalent DAG (= MWAA)</td>
+<td>💻</td>
+</tr>
+<tr>
+<td>MWAA environment classes, DAGs in S3, requirements/plugins</td>
+<td>📘</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-8--security--governance-week-9">Phase 8 — Security &amp; governance (Week 9)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Least-privilege IAM roles per component; review with IAM Access Analyzer</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Customer-managed KMS key; SSE-KMS bucket defaults + bucket policy enforcement</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Lake Formation: register lake, grants, LF-Tags, column + row filters, test as &quot;analyst&quot; role</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>PII detection + masking in Glue (Detect sensitive data transform) — Macie substitute</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>S3 gateway VPC endpoint + endpoint policy</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Macie, Redshift RLS/DDM, AWS Config rules, data sharing/Data Exchange, GDPR/residency</td>
+<td>📘</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-9--monitoring--troubleshooting-week-9">Phase 9 — Monitoring &amp; troubleshooting (Week 9)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CloudWatch alarms (Glue failure, Lambda errors, SQS age, DQ score) → <code>retailflow-alerts</code></td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>CloudWatch dashboard + Logs Insights queries</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Athena table over CloudTrail logs; investigate a &quot;who deleted it?&quot; incident</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Break-and-fix drills (Claude breaks something, you fix it)</td>
+<td>☁️</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-10--iac-cicd--bi-week-10">Phase 10 — IaC, CI/CD &amp; BI (Week 10)</h2>
+<table>
+<thead>
+<tr>
+<th>You build</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All stacks deployable from scratch (CloudFormation/SAM)</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>CodeBuild project that tests + uploads Glue scripts (or GitHub Actions)</td>
+<td>☁️</td>
+</tr>
+<tr>
+<td>Streamlit dashboard over Athena gold tables (QuickSight substitute)</td>
+<td>💻</td>
+</tr>
+<tr>
+<td>QuickSight (SPICE, RLS, datasets), CDK, OpenSearch, SageMaker data prep</td>
+<td>📘</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-11--exam-review-week-11">Phase 11 — Exam review (Week 11)</h2>
+<ul>
+<li>Rebuild everything from IaC, run the pipeline end-to-end, tear down non-guardrail stacks.</li>
+<li>Theory drills for every 📘 item; official AWS practice question set.</li>
+<li>Whole-platform health check with <a class="file-ref" href="../scripts/utils/verify-platform.ps1.html"><code>verify-platform.ps1</code></a>.</li>
+</ul>
+<hr />
+<h2 id="session-routine">Session routine</h2>
+<ol>
+<li><code>aws login</code> (if expired) → <a class="file-ref" href="../scripts/utils/check-costs.ps1.html"><code>.\scripts\utils\check-costs.ps1</code></a></li>
+<li>Open the current lab brief; work; commit notes to <code>docs/service-notes/</code>.</li>
+<li>Run the lab's self-check steps.</li>
+<li>Stop RDS / Glue sessions / Docker containers you don't need.</li>
+<li>Tick <a class="file-ref" href="progress-tracker.md.html"><code>docs/progress-tracker.md</code></a>.</li>
+</ol>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1">  1</a></span>
+<span class="normal"><a href="#L-2">  2</a></span>
+<span class="normal"><a href="#L-3">  3</a></span>
+<span class="normal"><a href="#L-4">  4</a></span>
+<span class="normal"><a href="#L-5">  5</a></span>
+<span class="normal"><a href="#L-6">  6</a></span>
+<span class="normal"><a href="#L-7">  7</a></span>
+<span class="normal"><a href="#L-8">  8</a></span>
+<span class="normal"><a href="#L-9">  9</a></span>
+<span class="normal"><a href="#L-10"> 10</a></span>
+<span class="normal"><a href="#L-11"> 11</a></span>
+<span class="normal"><a href="#L-12"> 12</a></span>
+<span class="normal"><a href="#L-13"> 13</a></span>
+<span class="normal"><a href="#L-14"> 14</a></span>
+<span class="normal"><a href="#L-15"> 15</a></span>
+<span class="normal"><a href="#L-16"> 16</a></span>
+<span class="normal"><a href="#L-17"> 17</a></span>
+<span class="normal"><a href="#L-18"> 18</a></span>
+<span class="normal"><a href="#L-19"> 19</a></span>
+<span class="normal"><a href="#L-20"> 20</a></span>
+<span class="normal"><a href="#L-21"> 21</a></span>
+<span class="normal"><a href="#L-22"> 22</a></span>
+<span class="normal"><a href="#L-23"> 23</a></span>
+<span class="normal"><a href="#L-24"> 24</a></span>
+<span class="normal"><a href="#L-25"> 25</a></span>
+<span class="normal"><a href="#L-26"> 26</a></span>
+<span class="normal"><a href="#L-27"> 27</a></span>
+<span class="normal"><a href="#L-28"> 28</a></span>
+<span class="normal"><a href="#L-29"> 29</a></span>
+<span class="normal"><a href="#L-30"> 30</a></span>
+<span class="normal"><a href="#L-31"> 31</a></span>
+<span class="normal"><a href="#L-32"> 32</a></span>
+<span class="normal"><a href="#L-33"> 33</a></span>
+<span class="normal"><a href="#L-34"> 34</a></span>
+<span class="normal"><a href="#L-35"> 35</a></span>
+<span class="normal"><a href="#L-36"> 36</a></span>
+<span class="normal"><a href="#L-37"> 37</a></span>
+<span class="normal"><a href="#L-38"> 38</a></span>
+<span class="normal"><a href="#L-39"> 39</a></span>
+<span class="normal"><a href="#L-40"> 40</a></span>
+<span class="normal"><a href="#L-41"> 41</a></span>
+<span class="normal"><a href="#L-42"> 42</a></span>
+<span class="normal"><a href="#L-43"> 43</a></span>
+<span class="normal"><a href="#L-44"> 44</a></span>
+<span class="normal"><a href="#L-45"> 45</a></span>
+<span class="normal"><a href="#L-46"> 46</a></span>
+<span class="normal"><a href="#L-47"> 47</a></span>
+<span class="normal"><a href="#L-48"> 48</a></span>
+<span class="normal"><a href="#L-49"> 49</a></span>
+<span class="normal"><a href="#L-50"> 50</a></span>
+<span class="normal"><a href="#L-51"> 51</a></span>
+<span class="normal"><a href="#L-52"> 52</a></span>
+<span class="normal"><a href="#L-53"> 53</a></span>
+<span class="normal"><a href="#L-54"> 54</a></span>
+<span class="normal"><a href="#L-55"> 55</a></span>
+<span class="normal"><a href="#L-56"> 56</a></span>
+<span class="normal"><a href="#L-57"> 57</a></span>
+<span class="normal"><a href="#L-58"> 58</a></span>
+<span class="normal"><a href="#L-59"> 59</a></span>
+<span class="normal"><a href="#L-60"> 60</a></span>
+<span class="normal"><a href="#L-61"> 61</a></span>
+<span class="normal"><a href="#L-62"> 62</a></span>
+<span class="normal"><a href="#L-63"> 63</a></span>
+<span class="normal"><a href="#L-64"> 64</a></span>
+<span class="normal"><a href="#L-65"> 65</a></span>
+<span class="normal"><a href="#L-66"> 66</a></span>
+<span class="normal"><a href="#L-67"> 67</a></span>
+<span class="normal"><a href="#L-68"> 68</a></span>
+<span class="normal"><a href="#L-69"> 69</a></span>
+<span class="normal"><a href="#L-70"> 70</a></span>
+<span class="normal"><a href="#L-71"> 71</a></span>
+<span class="normal"><a href="#L-72"> 72</a></span>
+<span class="normal"><a href="#L-73"> 73</a></span>
+<span class="normal"><a href="#L-74"> 74</a></span>
+<span class="normal"><a href="#L-75"> 75</a></span>
+<span class="normal"><a href="#L-76"> 76</a></span>
+<span class="normal"><a href="#L-77"> 77</a></span>
+<span class="normal"><a href="#L-78"> 78</a></span>
+<span class="normal"><a href="#L-79"> 79</a></span>
+<span class="normal"><a href="#L-80"> 80</a></span>
+<span class="normal"><a href="#L-81"> 81</a></span>
+<span class="normal"><a href="#L-82"> 82</a></span>
+<span class="normal"><a href="#L-83"> 83</a></span>
+<span class="normal"><a href="#L-84"> 84</a></span>
+<span class="normal"><a href="#L-85"> 85</a></span>
+<span class="normal"><a href="#L-86"> 86</a></span>
+<span class="normal"><a href="#L-87"> 87</a></span>
+<span class="normal"><a href="#L-88"> 88</a></span>
+<span class="normal"><a href="#L-89"> 89</a></span>
+<span class="normal"><a href="#L-90"> 90</a></span>
+<span class="normal"><a href="#L-91"> 91</a></span>
+<span class="normal"><a href="#L-92"> 92</a></span>
+<span class="normal"><a href="#L-93"> 93</a></span>
+<span class="normal"><a href="#L-94"> 94</a></span>
+<span class="normal"><a href="#L-95"> 95</a></span>
+<span class="normal"><a href="#L-96"> 96</a></span>
+<span class="normal"><a href="#L-97"> 97</a></span>
+<span class="normal"><a href="#L-98"> 98</a></span>
+<span class="normal"><a href="#L-99"> 99</a></span>
+<span class="normal"><a href="#L-100">100</a></span>
+<span class="normal"><a href="#L-101">101</a></span>
+<span class="normal"><a href="#L-102">102</a></span>
+<span class="normal"><a href="#L-103">103</a></span>
+<span class="normal"><a href="#L-104">104</a></span>
+<span class="normal"><a href="#L-105">105</a></span>
+<span class="normal"><a href="#L-106">106</a></span>
+<span class="normal"><a href="#L-107">107</a></span>
+<span class="normal"><a href="#L-108">108</a></span>
+<span class="normal"><a href="#L-109">109</a></span>
+<span class="normal"><a href="#L-110">110</a></span>
+<span class="normal"><a href="#L-111">111</a></span>
+<span class="normal"><a href="#L-112">112</a></span>
+<span class="normal"><a href="#L-113">113</a></span>
+<span class="normal"><a href="#L-114">114</a></span>
+<span class="normal"><a href="#L-115">115</a></span>
+<span class="normal"><a href="#L-116">116</a></span>
+<span class="normal"><a href="#L-117">117</a></span>
+<span class="normal"><a href="#L-118">118</a></span>
+<span class="normal"><a href="#L-119">119</a></span>
+<span class="normal"><a href="#L-120">120</a></span>
+<span class="normal"><a href="#L-121">121</a></span>
+<span class="normal"><a href="#L-122">122</a></span>
+<span class="normal"><a href="#L-123">123</a></span>
+<span class="normal"><a href="#L-124">124</a></span>
+<span class="normal"><a href="#L-125">125</a></span>
+<span class="normal"><a href="#L-126">126</a></span>
+<span class="normal"><a href="#L-127">127</a></span>
+<span class="normal"><a href="#L-128">128</a></span>
+<span class="normal"><a href="#L-129">129</a></span>
+<span class="normal"><a href="#L-130">130</a></span>
+<span class="normal"><a href="#L-131">131</a></span>
+<span class="normal"><a href="#L-132">132</a></span>
+<span class="normal"><a href="#L-133">133</a></span>
+<span class="normal"><a href="#L-134">134</a></span>
+<span class="normal"><a href="#L-135">135</a></span>
+<span class="normal"><a href="#L-136">136</a></span>
+<span class="normal"><a href="#L-137">137</a></span>
+<span class="normal"><a href="#L-138">138</a></span>
+<span class="normal"><a href="#L-139">139</a></span>
+<span class="normal"><a href="#L-140">140</a></span>
+<span class="normal"><a href="#L-141">141</a></span>
+<span class="normal"><a href="#L-142">142</a></span>
+<span class="normal"><a href="#L-143">143</a></span>
+<span class="normal"><a href="#L-144">144</a></span>
+<span class="normal"><a href="#L-145">145</a></span>
+<span class="normal"><a href="#L-146">146</a></span>
+<span class="normal"><a href="#L-147">147</a></span>
+<span class="normal"><a href="#L-148">148</a></span>
+<span class="normal"><a href="#L-149">149</a></span>
+<span class="normal"><a href="#L-150">150</a></span>
+<span class="normal"><a href="#L-151">151</a></span>
+<span class="normal"><a href="#L-152">152</a></span>
+<span class="normal"><a href="#L-153">153</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Plan Map — RetailFlow Data Platform (Free plan edition)</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="gs">**Goal:**</span> pass DEA-C01 by building one connected platform yourself, lab by lab.
+<a id="L-4" name="L-4"></a><span class="gs">**Account:**</span> AWS Free plan, <span class="sb">`ap-southeast-2`</span> (Sydney). Some exam services are blocked on the Free
+<a id="L-5" name="L-5"></a>plan — those are practiced <span class="gs">**locally in Docker**</span> (same APIs / same concepts) or as <span class="gs">**theory drills**</span>.
+<a id="L-6" name="L-6"></a><span class="gs">**Duration:**</span> ~10 weeks at 8–10 hrs/week.
+<a id="L-7" name="L-7"></a>
+<a id="L-8" name="L-8"></a><span class="gu">## How this works</span>
+<a id="L-9" name="L-9"></a>
+<a id="L-10" name="L-10"></a><span class="sb">```mermaid</span>
+<a id="L-11" name="L-11"></a><span class="s">flowchart LR</span>
+<a id="L-12" name="L-12"></a><span class="s">    A[Read lab brief&lt;br/&gt;labs/phase-NN/README.md] --&gt; B[Build it yourself&lt;br/&gt;code + IaC + notes]</span>
+<a id="L-13" name="L-13"></a><span class="s">    B --&gt; C[Self-check&lt;br/&gt;run it, query it, tear it down]</span>
+<a id="L-14" name="L-14"></a><span class="s">    C --&gt; D[Next lab]</span>
+<a id="L-15" name="L-15"></a><span class="sb">```</span>
+<a id="L-16" name="L-16"></a>
+<a id="L-17" name="L-17"></a><span class="k">-</span><span class="w"> </span><span class="gs">**Claude builds the platform**</span> (data, tooling, briefs). <span class="gs">**You build the solution.**</span>
+<a id="L-18" name="L-18"></a><span class="k">-</span><span class="w"> </span>Stuck? Ask for a <span class="ge">*hint*</span> — you get a nudge, not the answer.
+<a id="L-19" name="L-19"></a>
+<a id="L-20" name="L-20"></a><span class="gs">**Legend:**</span> ☁️ AWS hands-on (Free plan) · 💻 Local Docker substitute · 📘 Theory drill
+<a id="L-21" name="L-21"></a>
+<a id="L-22" name="L-22"></a><span class="gu">## Exam domains → phases</span>
+<a id="L-23" name="L-23"></a>
+<a id="L-24" name="L-24"></a>| # | Domain | Weight | Phases |
+<a id="L-25" name="L-25"></a>|---|---|---|---|
+<a id="L-26" name="L-26"></a>| 1 | Data Ingestion and Transformation | 34% | 3, 4, 5, 7 |
+<a id="L-27" name="L-27"></a>| 2 | Data Store Management | 26% | 1, 2, 4, 6 |
+<a id="L-28" name="L-28"></a>| 3 | Data Operations and Support | 22% | 7, 9, 10 |
+<a id="L-29" name="L-29"></a>| 4 | Data Security and Governance | 18% | 0, 8 (+ inside every phase) |
+<a id="L-30" name="L-30"></a>
+<a id="L-31" name="L-31"></a><span class="gu">## Roadmap</span>
+<a id="L-32" name="L-32"></a>
+<a id="L-33" name="L-33"></a><span class="sb">```mermaid</span>
+<a id="L-34" name="L-34"></a><span class="s">flowchart LR</span>
+<a id="L-35" name="L-35"></a><span class="s">    P0[0 Guardrails ✅] --&gt; P1[1 S3 lake] --&gt; P2[2 Catalog +&lt;br/&gt;Athena] --&gt; P3[3 Batch ETL]</span>
+<a id="L-36" name="L-36"></a><span class="s">    P3 --&gt; P4[4 Databases &amp;&lt;br/&gt;ingestion] --&gt; P5[5 Streaming] --&gt; P6[6 Warehouse /&lt;br/&gt;lakehouse]</span>
+<a id="L-37" name="L-37"></a><span class="s">    P6 --&gt; P7[7 Orchestration] --&gt; P8[8 Security &amp;&lt;br/&gt;governance] --&gt; P9[9 Monitoring] --&gt; P10[10 IaC, CI/CD, BI] --&gt; P11[11 Exam review]</span>
+<a id="L-38" name="L-38"></a><span class="sb">```</span>
+<a id="L-39" name="L-39"></a>
+<a id="L-40" name="L-40"></a>---
+<a id="L-41" name="L-41"></a>
+<a id="L-42" name="L-42"></a><span class="gu">## Phase 0 — Guardrails ✅ (done 2026-11-21)</span>
+<a id="L-43" name="L-43"></a>Budgets, anomaly detection, alert topic, CloudTrail. Your remaining manual steps: root MFA,
+<a id="L-44" name="L-44"></a>confirm SNS email. Details: [<span class="nt">phases/phase-00-account-setup.md</span>](<span class="na">phases/phase-00-account-setup.md</span>).
+<a id="L-45" name="L-45"></a>
+<a id="L-46" name="L-46"></a><span class="gu">## Phase 1 — S3 data lake (Week 1) → [lab brief](../labs/phase-01-s3-data-lake/README.md)</span>
+<a id="L-47" name="L-47"></a>| You build | Mode |
+<a id="L-48" name="L-48"></a>|---|---|
+<a id="L-49" name="L-49"></a>| CloudFormation for 5 buckets (raw/curated/analytics/athena-results/scripts): encryption, versioning, block public access, TLS-only policy, lifecycle, access logs, EventBridge notifications | ☁️ |
+<a id="L-50" name="L-50"></a>| Python uploader → Hive-style partitions (<span class="sb">`key=value/`</span>), multipart, idempotent | ☁️ |
+<a id="L-51" name="L-51"></a>| Versioning experiment (overwrite, delete, restore) | ☁️ |
+<a id="L-52" name="L-52"></a>| Notes: storage classes, consistency, prefixes &amp; request rates, formats | 📘 |
+<a id="L-53" name="L-53"></a>
+<a id="L-54" name="L-54"></a><span class="gu">## Phase 2 — Glue Data Catalog + Athena (Week 2)</span>
+<a id="L-55" name="L-55"></a>| You build | Mode |
+<a id="L-56" name="L-56"></a>|---|---|
+<a id="L-57" name="L-57"></a>| Glue crawler + database over raw; inspect schemas, classifiers, partitions | ☁️ |
+<a id="L-58" name="L-58"></a>| Athena workgroup with per-query scan limit, results bucket, encryption | ☁️ |
+<a id="L-59" name="L-59"></a>| CTAS CSV → Parquet (Snappy, partitioned); compare bytes scanned | ☁️ |
+<a id="L-60" name="L-60"></a>| Partition management: <span class="sb">`MSCK REPAIR`</span> vs <span class="sb">`ALTER TABLE ADD PARTITION`</span> vs partition projection | ☁️ |
+<a id="L-61" name="L-61"></a>| Iceberg table: <span class="sb">`MERGE`</span>, time travel, <span class="sb">`OPTIMIZE`</span>, <span class="sb">`VACUUM`</span> | ☁️ |
+<a id="L-62" name="L-62"></a>| Notes: federated query, Athena for Spark, Glue Schema Registry | 📘 |
+<a id="L-63" name="L-63"></a>
+<a id="L-64" name="L-64"></a><span class="gu">## Phase 3 — Batch ETL (Weeks 3–4)</span>
+<a id="L-65" name="L-65"></a>| You build | Mode |
+<a id="L-66" name="L-66"></a>|---|---|
+<a id="L-67" name="L-67"></a>| Develop PySpark transforms locally in the AWS Glue Docker image + pytest | 💻 |
+<a id="L-68" name="L-68"></a>| Glue job bronze → silver (dedupe, types, bad-record quarantine, Parquet, partitions, bookmarks) | ☁️ |
+<a id="L-69" name="L-69"></a>| Glue job silver → gold (daily sales, customer LTV, funnel) | ☁️ |
+<a id="L-70" name="L-70"></a>| Glue Data Quality ruleset (DQDL) + fail/warn behaviour | ☁️ |
+<a id="L-71" name="L-71"></a>| Glue Python shell job (cheap small task) | ☁️ |
+<a id="L-72" name="L-72"></a>| DataBrew profile job + recipe on products | ☁️ |
+<a id="L-73" name="L-73"></a>| EMR (EC2 node types, Spot, EMRFS, EMR Serverless, EMR on EKS), Hive/Presto/HBase | 📘 (EMR blocked) |
+<a id="L-74" name="L-74"></a>
+<a id="L-75" name="L-75"></a><span class="gu">## Phase 4 — Databases &amp; batch ingestion (Week 5)</span>
+<a id="L-76" name="L-76"></a>| You build | Mode |
+<a id="L-77" name="L-77"></a>|---|---|
+<a id="L-78" name="L-78"></a>| RDS PostgreSQL <span class="sb">`db.t4g.micro`</span>, load orders; credentials in Secrets Manager | ☁️ |
+<a id="L-79" name="L-79"></a>| Glue JDBC connection + incremental extract using a watermark (<span class="sb">`updated_at`</span>) — your "CDC-lite" | ☁️ |
+<a id="L-80" name="L-80"></a>| DynamoDB <span class="sb">`carts`</span> table: PK/SK design, GSI, on-demand capacity, TTL | ☁️ |
+<a id="L-81" name="L-81"></a>| DynamoDB Streams → Lambda → S3 change log | ☁️ |
+<a id="L-82" name="L-82"></a>| DynamoDB export to S3 → Athena | ☁️ |
+<a id="L-83" name="L-83"></a>| DMS (instances, endpoints, full load / CDC, table mappings, SCT, DMS Serverless), AppFlow, DataSync, Transfer Family, Snow, Aurora zero-ETL | 📘 (DMS blocked) |
+<a id="L-84" name="L-84"></a>
+<a id="L-85" name="L-85"></a><span class="gu">## Phase 5 — Streaming (Week 6)</span>
+<a id="L-86" name="L-86"></a>| You build | Mode |
+<a id="L-87" name="L-87"></a>|---|---|
+<a id="L-88" name="L-88"></a>| <span class="gs">**Kinesis Data Streams**</span> producer/consumer with boto3 against LocalStack (identical API: shards, partition keys, sequence numbers, <span class="sb">`GetRecords`</span>, resharding) | 💻 |
+<a id="L-89" name="L-89"></a>| <span class="gs">**Firehose**</span> delivery stream → S3 with buffering on LocalStack | 💻 |
+<a id="L-90" name="L-90"></a>| <span class="gs">**Kafka**</span> in Docker: topics, partitions, consumer groups, offsets (= MSK concepts) | 💻 |
+<a id="L-91" name="L-91"></a>| Spark Structured Streaming windows + watermarks (= Flink / Glue streaming concepts) | 💻 |
+<a id="L-92" name="L-92"></a>| SQS → Lambda micro-batcher writing to S3 (batch size, batch window, DLQ, partial batch failure) | ☁️ |
+<a id="L-93" name="L-93"></a>| EventBridge Pipes: DynamoDB stream → filter → SQS | ☁️ |
+<a id="L-94" name="L-94"></a>| Kinesis limits &amp; errors, enhanced fan-out, KCL, Firehose transforms/format conversion, MSK Serverless/Connect, Managed Flink | 📘 |
+<a id="L-95" name="L-95"></a>
+<a id="L-96" name="L-96"></a><span class="gu">## Phase 6 — Warehouse &amp; lakehouse (Week 7)</span>
+<a id="L-97" name="L-97"></a>| You build | Mode |
+<a id="L-98" name="L-98"></a>|---|---|
+<a id="L-99" name="L-99"></a>| Gold <span class="gs">**star schema**</span> (fact_sales, dim_customer, dim_product, dim_date) as Iceberg tables queried by Athena | ☁️ |
+<a id="L-100" name="L-100"></a>| SCD Type 2 <span class="sb">`dim_customer`</span> with Iceberg <span class="sb">`MERGE`</span> | ☁️ |
+<a id="L-101" name="L-101"></a>| Same star schema in local Postgres using Redshift-style SQL: <span class="sb">`COPY`</span>-like loads, materialized views, <span class="sb">`MERGE`</span>, stored procedure | 💻 |
+<a id="L-102" name="L-102"></a>| Write Redshift DDL with DISTSTYLE/DISTKEY/SORTKEY choices + justification | 📘 |
+<a id="L-103" name="L-103"></a>| Redshift: RA3/Serverless, Spectrum, WLM, concurrency scaling, data sharing, federated query, streaming ingestion, zero-ETL, <span class="sb">`VACUUM`</span>/<span class="sb">`ANALYZE`</span> | 📘 (Redshift blocked) |
+<a id="L-104" name="L-104"></a>
+<a id="L-105" name="L-105"></a><span class="gu">## Phase 7 — Orchestration (Week 8)</span>
+<a id="L-106" name="L-106"></a>| You build | Mode |
+<a id="L-107" name="L-107"></a>|---|---|
+<a id="L-108" name="L-108"></a>| EventBridge rule: object created in raw → start pipeline | ☁️ |
+<a id="L-109" name="L-109"></a>| Step Functions: crawler → silver job → DQ → gold job → SNS, with Retry/Catch | ☁️ |
+<a id="L-110" name="L-110"></a>| EventBridge Scheduler nightly run | ☁️ |
+<a id="L-111" name="L-111"></a>| Glue Workflow + triggers version of the same pipeline | ☁️ |
+<a id="L-112" name="L-112"></a>| Airflow in Docker with an equivalent DAG (= MWAA) | 💻 |
+<a id="L-113" name="L-113"></a>| MWAA environment classes, DAGs in S3, requirements/plugins | 📘 |
+<a id="L-114" name="L-114"></a>
+<a id="L-115" name="L-115"></a><span class="gu">## Phase 8 — Security &amp; governance (Week 9)</span>
+<a id="L-116" name="L-116"></a>| You build | Mode |
+<a id="L-117" name="L-117"></a>|---|---|
+<a id="L-118" name="L-118"></a>| Least-privilege IAM roles per component; review with IAM Access Analyzer | ☁️ |
+<a id="L-119" name="L-119"></a>| Customer-managed KMS key; SSE-KMS bucket defaults + bucket policy enforcement | ☁️ |
+<a id="L-120" name="L-120"></a>| Lake Formation: register lake, grants, LF-Tags, column + row filters, test as "analyst" role | ☁️ |
+<a id="L-121" name="L-121"></a>| PII detection + masking in Glue (Detect sensitive data transform) — Macie substitute | ☁️ |
+<a id="L-122" name="L-122"></a>| S3 gateway VPC endpoint + endpoint policy | ☁️ |
+<a id="L-123" name="L-123"></a>| Macie, Redshift RLS/DDM, AWS Config rules, data sharing/Data Exchange, GDPR/residency | 📘 |
+<a id="L-124" name="L-124"></a>
+<a id="L-125" name="L-125"></a><span class="gu">## Phase 9 — Monitoring &amp; troubleshooting (Week 9)</span>
+<a id="L-126" name="L-126"></a>| You build | Mode |
+<a id="L-127" name="L-127"></a>|---|---|
+<a id="L-128" name="L-128"></a>| CloudWatch alarms (Glue failure, Lambda errors, SQS age, DQ score) → <span class="sb">`retailflow-alerts`</span> | ☁️ |
+<a id="L-129" name="L-129"></a>| CloudWatch dashboard + Logs Insights queries | ☁️ |
+<a id="L-130" name="L-130"></a>| Athena table over CloudTrail logs; investigate a "who deleted it?" incident | ☁️ |
+<a id="L-131" name="L-131"></a>| Break-and-fix drills (Claude breaks something, you fix it) | ☁️ |
+<a id="L-132" name="L-132"></a>
+<a id="L-133" name="L-133"></a><span class="gu">## Phase 10 — IaC, CI/CD &amp; BI (Week 10)</span>
+<a id="L-134" name="L-134"></a>| You build | Mode |
+<a id="L-135" name="L-135"></a>|---|---|
+<a id="L-136" name="L-136"></a>| All stacks deployable from scratch (CloudFormation/SAM) | ☁️ |
+<a id="L-137" name="L-137"></a>| CodeBuild project that tests + uploads Glue scripts (or GitHub Actions) | ☁️ |
+<a id="L-138" name="L-138"></a>| Streamlit dashboard over Athena gold tables (QuickSight substitute) | 💻 |
+<a id="L-139" name="L-139"></a>| QuickSight (SPICE, RLS, datasets), CDK, OpenSearch, SageMaker data prep | 📘 |
+<a id="L-140" name="L-140"></a>
+<a id="L-141" name="L-141"></a><span class="gu">## Phase 11 — Exam review (Week 11)</span>
+<a id="L-142" name="L-142"></a><span class="k">-</span><span class="w"> </span>Rebuild everything from IaC, run the pipeline end-to-end, tear down non-guardrail stacks.
+<a id="L-143" name="L-143"></a><span class="k">-</span><span class="w"> </span>Theory drills for every 📘 item; official AWS practice question set.
+<a id="L-144" name="L-144"></a><span class="k">-</span><span class="w"> </span>Whole-platform health check with <span class="sb">`verify-platform.ps1`</span>.
+<a id="L-145" name="L-145"></a>
+<a id="L-146" name="L-146"></a>---
+<a id="L-147" name="L-147"></a>
+<a id="L-148" name="L-148"></a><span class="gu">## Session routine</span>
+<a id="L-149" name="L-149"></a><span class="k">1.</span> <span class="sb">`aws login`</span> (if expired) → <span class="sb">`.\scripts\utils\check-costs.ps1`</span>
+<a id="L-150" name="L-150"></a><span class="k">2.</span> Open the current lab brief; work; commit notes to <span class="sb">`docs/service-notes/`</span>.
+<a id="L-151" name="L-151"></a><span class="k">3.</span> Run the lab's self-check steps.
+<a id="L-152" name="L-152"></a><span class="k">4.</span> Stop RDS / Glue sessions / Docker containers you don't need.
+<a id="L-153" name="L-153"></a><span class="k">5.</span> Tick <span class="sb">`docs/progress-tracker.md`</span>.
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../assets/tree.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

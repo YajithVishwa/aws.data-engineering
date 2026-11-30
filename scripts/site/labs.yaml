@@ -1,0 +1,229 @@
+repo: https://github.com/YajithVishwa/aws.data-engineering
+branch: main
+
+exclude:
+  - .claude/
+  - data/sample/
+  - docs/assets/
+  - docs/labs/
+  - docs/code/
+  - docs/index.html
+  - docs/.nojekyll
+  - .gitkeep
+
+labs:
+  - num: 0
+    title: Guardrails
+    status: Done
+    badge: done
+    tags: [sec, ops]
+    brief: docs/phases/phase-00-account-setup.md
+    summary: Cost and audit safety net before anything else, with usage budgets, anomaly detection, an alerts topic and a multi-region CloudTrail.
+    services: [AWS Budgets, Cost Anomaly Detection, SNS, CloudTrail]
+    local: []
+    files:
+      - infrastructure/cloudformation/00-guardrails.yaml
+      - infrastructure/cloudformation/00-audit-trail.yaml
+      - scripts/setup/deploy-phase00.ps1
+      - scripts/teardown/teardown-phase00.ps1
+      - scripts/utils/check-costs.ps1
+      - scripts/utils/Load-ProjectEnv.ps1
+      - config/project.env.example
+      - docs/02-cost-guardrails.md
+
+  - num: 1
+    title: S3 data lake
+    status: Done
+    badge: done
+    tags: [store, sec]
+    brief: labs/phase-01-s3-data-lake/README.md
+    summary: Five buckets with encryption, versioning, TLS-only policies, lifecycle and access logs, plus an idempotent uploader that writes Hive-style partitions.
+    services: [S3, EventBridge, boto3 multipart]
+    local: []
+    files:
+      - infrastructure/cloudformation/01-data-lake.yaml
+      - src/ingestion/batch_upload/
+      - scripts/setup/deploy-phase01.ps1
+      - src/common/project_env.py
+      - data/generator/generate_data.py
+      - tests/unit/test_upload.py
+      - tests/unit/test_file_metric.py
+      - docs/service-notes/s3.md
+      - docs/service-notes/s3-versioning-lab.md
+
+  - num: 2
+    title: Glue Catalog + Athena
+    status: Done
+    badge: done
+    tags: [store]
+    brief: labs/phase-02-catalog-athena/README.md
+    summary: Crawler and classifiers, a workgroup with a scan limit, CTAS to Parquet, partition projection, and Iceberg MERGE with time travel.
+    services: [Glue Crawler, Data Catalog, Athena, Iceberg]
+    local: []
+    files:
+      - infrastructure/cloudformation/02-catalog-athena.yaml
+      - src/analytics/athena/ddl/
+      - scripts/setup/deploy-phase02.ps1
+      - src/analytics/athena/run_sql.py
+      - src/analytics/athena/queries/
+      - docs/service-notes/glue-athena.md
+
+  - num: 3
+    title: Batch ETL
+    status: Done
+    badge: done
+    tags: [ingest, store]
+    brief: labs/phase-03-batch-etl/README.md
+    summary: Glue 5 jobs from bronze to silver with bookmarks and reconciliation, then silver to gold. Data Quality rulesets, DataBrew profiling, and Spark tests run locally.
+    services: [Glue ETL, Glue Data Quality, DataBrew]
+    local: [EMR → Glue image]
+    files:
+      - src/transformation/
+      - infrastructure/cloudformation/03-etl.yaml
+      - scripts/setup/deploy-phase03.ps1
+      - scripts/setup/package-transforms.ps1
+      - tests/unit/test_transforms.py
+      - docs/service-notes/glue-etl.md
+
+  - num: 4
+    title: Databases & ingestion
+    status: In progress
+    badge: wip
+    tags: [ingest, store]
+    brief: labs/phase-04-databases-ingestion/README.md
+    summary: RDS PostgreSQL with a managed secret, an incremental Glue JDBC extract through VPC endpoints, and a single-table DynamoDB cart model with Streams and TTL.
+    services: [RDS, Glue JDBC, VPC endpoints, DynamoDB]
+    local: [DMS → Glue JDBC]
+    files:
+      - infrastructure/cloudformation/04-databases.yaml
+      - infrastructure/cloudformation/04-dynamodb.yaml
+      - infrastructure/cloudformation/04-endpoints.yaml
+      - scripts/setup/deploy-phase04.ps1
+      - scripts/setup/deploy-phase04-dynamodb.ps1
+      - scripts/teardown/teardown-phase04.ps1
+      - scripts/ingest/load_rds.py
+      - scripts/ingest/simulate_changes.py
+      - scripts/ingest/cart_activity.py
+      - src/ingestion/glue_jobs/rds_incremental/rds_incremental.py
+
+  - num: 5
+    title: Streaming
+    status: Built
+    badge: built
+    tags: [ingest]
+    brief: labs/phase-05-streaming/README.md
+    summary: Kinesis producers, checkpointed consumers and resharding, Firehose to S3, Kafka consumer groups, windowed Spark streaming, an SQS to Lambda micro-batcher with a DLQ, and EventBridge Pipes filtering cart CDC.
+    services: [SQS, Lambda, EventBridge Pipes]
+    local: [Kinesis, Firehose, MSK → Kafka, Flink → Spark]
+    files:
+      - src/streaming/
+      - infrastructure/cloudformation/05-streaming.yaml
+      - scripts/setup/deploy-phase05.ps1
+      - scripts/setup/run-streaming-local.ps1
+      - scripts/teardown/teardown-phase05.ps1
+      - scripts/utils/Publish-LambdaZip.ps1
+      - scripts/ingest/send_order_events.py
+      - tests/unit/test_sqs_batcher.py
+      - local/docker-compose.yml
+      - local/README.md
+
+  - num: 6
+    title: Warehouse & lakehouse
+    status: Built
+    badge: built
+    tags: [store]
+    brief: labs/phase-06-warehouse-lakehouse/README.md
+    summary: A star schema in Athena Iceberg with SCD Type 2 customers loaded by MERGE, the same model in Postgres with stored procedures, and Redshift DDL showing distribution and sort keys.
+    services: [Athena Iceberg, SCD Type 2]
+    local: [Redshift → Postgres]
+    files:
+      - src/analytics/athena/star/
+      - src/warehouse/
+      - scripts/setup/deploy-phase06.ps1
+      - scripts/setup/run-warehouse-local.ps1
+
+  - num: 7
+    title: Orchestration
+    status: Built
+    badge: built
+    tags: [ops]
+    brief: labs/phase-07-orchestration/README.md
+    summary: A Step Functions pipeline (crawl, silver, quality gate, gold) started by S3 events or a nightly schedule, the same flow as a Glue Workflow, and an Airflow DAG.
+    services: [Step Functions, EventBridge Scheduler, Glue Workflows]
+    local: [MWAA → Airflow]
+    files:
+      - infrastructure/cloudformation/07-orchestration.yaml
+      - src/orchestration/
+      - scripts/setup/deploy-phase07.ps1
+      - scripts/setup/start-pipeline.ps1
+      - scripts/setup/run-airflow-local.ps1
+      - scripts/teardown/teardown-phase07.ps1
+
+  - num: 8
+    title: Security & governance
+    status: Built
+    badge: built
+    tags: [sec]
+    brief: labs/phase-08-security-governance/README.md
+    summary: A KMS key with an SSE-KMS-only bucket, Lake Formation tags and a column filter that hides PII from analysts, PII detection with hash masking, endpoint policies and Access Analyzer.
+    services: [KMS, Lake Formation, IAM Access Analyzer]
+    local: [Macie → Glue PII]
+    files:
+      - infrastructure/cloudformation/08-security.yaml
+      - src/governance/
+      - scripts/setup/deploy-phase08.ps1
+      - scripts/setup/lf-lockdown-customers.ps1
+      - scripts/setup/apply-s3-endpoint-policy.ps1
+      - scripts/teardown/teardown-phase08.ps1
+      - scripts/utils/empty_bucket.py
+
+  - num: 9
+    title: Monitoring & troubleshooting
+    status: Built
+    badge: built
+    tags: [ops]
+    brief: labs/phase-09-monitoring/README.md
+    summary: Failure events routed to SNS, alarms on Lambda errors, queue age and the DLQ, a CloudWatch dashboard, saved Logs Insights queries, CloudTrail queried in Athena, and four break-and-fix drills.
+    services: [CloudWatch, Logs Insights, CloudTrail, EventBridge]
+    local: []
+    files:
+      - infrastructure/cloudformation/09-monitoring.yaml
+      - scripts/drills/break-and-fix.ps1
+      - scripts/setup/deploy-phase09.ps1
+      - scripts/setup/set-log-retention.ps1
+      - scripts/teardown/teardown-phase09.ps1
+      - src/monitoring/
+
+  - num: 10
+    title: IaC, CI/CD & BI
+    status: Built
+    badge: built
+    tags: [ops]
+    brief: labs/phase-10-iac-cicd-bi/README.md
+    summary: A CodeBuild project that lints templates, runs the unit tests and publishes Glue artifacts only when they pass, plus a Streamlit dashboard over the gold tables.
+    services: [CodeBuild, CloudFormation]
+    local: [QuickSight → Streamlit]
+    files:
+      - buildspec.yml
+      - src/analytics/dashboard_streamlit/app.py
+      - infrastructure/cloudformation/10-cicd.yaml
+      - scripts/setup/deploy-phase10.ps1
+      - scripts/setup/run-ci.ps1
+      - scripts/setup/run-dashboard.ps1
+      - requirements.txt
+
+  - num: 11
+    title: Capstone
+    status: Built
+    badge: built
+    tags: [ops]
+    brief: labs/phase-11-capstone/README.md
+    summary: Rebuild the whole platform phase by phase, run a health check across stacks, buckets, catalog, jobs, alerts and cost risks, and tear it all down safely.
+    services: [rebuild-all, verify-platform, teardown-all]
+    local: []
+    files:
+      - scripts/setup/rebuild-all.ps1
+      - scripts/utils/verify_platform.py
+      - scripts/utils/verify-platform.ps1
+      - scripts/teardown/teardown-all.ps1
+      - docs/03-exam-coverage.md

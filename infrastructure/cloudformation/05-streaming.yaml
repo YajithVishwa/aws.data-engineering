@@ -1,0 +1,187 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: RetailFlow Phase 5 - SQS to Lambda micro-batcher and EventBridge Pipe from the carts stream
+
+Parameters:
+  Project:
+    Type: String
+    Default: retailflow
+  RawBucketName:
+    Type: String
+  ScriptsBucketName:
+    Type: String
+  BatcherCodeKey:
+    Type: String
+  CartsStreamArn:
+    Type: String
+
+Resources:
+  OrderEventsDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${Project}-order-events-dlq'
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  OrderEventsQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${Project}-order-events'
+      VisibilityTimeout: 180  # at least 6x the Lambda timeout, so a batch is not re-delivered mid-run
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt OrderEventsDLQ.Arn
+        maxReceiveCount: 3  # a poison message is tried 3 times, then parked in the DLQ
+
+  BatcherLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Project}-sqs-batcher'
+      RetentionInDays: 7
+
+  BatcherRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-sqs-batcher-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: sqs-batcher
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ConsumeQueue
+                Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:ChangeMessageVisibility
+                Resource: !GetAtt OrderEventsQueue.Arn
+              - Sid: WriteOrderEvents
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${RawBucketName}/events/orders/*'
+              - Sid: Logs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub '${BatcherLogGroup.Arn}:*'
+
+  BatcherFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: BatcherLogGroup
+    Properties:
+      FunctionName: !Sub '${Project}-sqs-batcher'
+      Runtime: python3.12
+      Handler: handler.handler
+      Role: !GetAtt BatcherRole.Arn
+      Timeout: 30
+      MemorySize: 256
+      Code:
+        S3Bucket: !Ref ScriptsBucketName
+        S3Key: !Ref BatcherCodeKey
+      Environment:
+        Variables:
+          RAW_BUCKET: !Ref RawBucketName
+          PREFIX: events/orders
+
+  BatcherMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName: !Ref BatcherFunction
+      EventSourceArn: !GetAtt OrderEventsQueue.Arn
+      BatchSize: 100
+      MaximumBatchingWindowInSeconds: 20
+      # Only the failed messages go back to the queue, not the whole batch.
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+      # Caps how many Lambdas SQS can run at once (protects S3 prefixes and the free tier).
+      ScalingConfig:
+        MaximumConcurrency: 2
+
+  CartEventsQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${Project}-cart-events'
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+
+  CartPipeDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${Project}-cart-pipe-dlq'
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  CartPipeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-cart-pipe-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: pipes.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: cart-pipe
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadCartsStream
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource: !Ref CartsStreamArn
+              - Sid: SendToQueues
+                Effect: Allow
+                Action: sqs:SendMessage
+                Resource:
+                  - !GetAtt CartEventsQueue.Arn
+                  - !GetAtt CartPipeDLQ.Arn
+
+  CartCheckoutPipe:
+    Type: AWS::Pipes::Pipe
+    Properties:
+      Name: !Sub '${Project}-cart-events-pipe'
+      RoleArn: !GetAtt CartPipeRole.Arn
+      Source: !Ref CartsStreamArn
+      SourceParameters:
+        DynamoDBStreamParameters:
+          StartingPosition: LATEST
+          BatchSize: 10
+          MaximumRetryAttempts: 3
+          DeadLetterConfig:
+            Arn: !GetAtt CartPipeDLQ.Arn
+        # Only checkouts (OPEN -> PAID) and TTL expiries (REMOVE by the DynamoDB service) reach the queue.
+        FilterCriteria:
+          Filters:
+            - Pattern: '{"eventName":["MODIFY"],"dynamodb":{"OldImage":{"status":{"S":["OPEN"]}},"NewImage":{"status":{"S":["PAID"]}}}}'
+            - Pattern: '{"eventName":["REMOVE"],"userIdentity":{"type":["Service"],"principalId":["dynamodb.amazonaws.com"]}}'
+      Target: !GetAtt CartEventsQueue.Arn
+
+Outputs:
+  OrderEventsQueueUrl:
+    Value: !Ref OrderEventsQueue
+  OrderEventsDLQUrl:
+    Value: !Ref OrderEventsDLQ
+  CartEventsQueueUrl:
+    Value: !Ref CartEventsQueue
+  BatcherFunctionName:
+    Value: !Ref BatcherFunction
+  CartPipeName:
+    Value: !Ref CartCheckoutPipe

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code browser · RetailFlow</title>
+<meta name="description" content="Browse every file in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html">Labs</a>
+      <a href="../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide">
+<main class="browse">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span>Code</nav>
+  <h1>Code browser</h1>
+  <p class="lead">Every template, script, job and query in the project (133 files). Pick a file to read it here with syntax highlighting, or start from a lab.</p>
+  <div class="browse-grid">
+    <section class="card">
+      <input class="tree-filter" type="search" placeholder="Filter files, e.g. glue or .sql" aria-label="Filter files">
+      <div class="tree open-all" data-current=""></div>
+    </section>
+    <aside class="card">
+      <h3>Files by lab</h3>
+      <ol class="by-lab"><li><a href="../labs/lab-00.html"><span class="n">0</span>Guardrails</a><span class="muted">8 files</span></li><li><a href="../labs/lab-01.html"><span class="n">1</span>S3 data lake</a><span class="muted">12 files</span></li><li><a href="../labs/lab-02.html"><span class="n">2</span>Glue Catalog + Athena</a><span class="muted">8 files</span></li><li><a href="../labs/lab-03.html"><span class="n">3</span>Batch ETL</a><span class="muted">9 files</span></li><li><a href="../labs/lab-04.html"><span class="n">4</span>Databases &amp; ingestion</a><span class="muted">10 files</span></li><li><a href="../labs/lab-05.html"><span class="n">5</span>Streaming</a><span class="muted">19 files</span></li><li><a href="../labs/lab-06.html"><span class="n">6</span>Warehouse &amp; lakehouse</a><span class="muted">13 files</span></li><li><a href="../labs/lab-07.html"><span class="n">7</span>Orchestration</a><span class="muted">6 files</span></li><li><a href="../labs/lab-08.html"><span class="n">8</span>Security &amp; governance</a><span class="muted">7 files</span></li><li><a href="../labs/lab-09.html"><span class="n">9</span>Monitoring &amp; troubleshooting</a><span class="muted">9 files</span></li><li><a href="../labs/lab-10.html"><span class="n">10</span>IaC, CI/CD &amp; BI</a><span class="muted">7 files</span></li><li><a href="../labs/lab-11.html"><span class="n">11</span>Capstone</a><span class="muted">5 files</span></li></ol>
+    </aside>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

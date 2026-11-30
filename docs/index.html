@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetailFlow Data Platform</title>
+<meta name="description" content="An end-to-end AWS data engineering platform built lab by lab for the AWS Certified Data Engineer – Associate (DEA-C01) exam, on the AWS Free plan.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>
+      RetailFlow
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#architecture">Architecture</a>
+      <a href="#labs">Labs</a>
+      <a href="#substitutes">Free plan</a>
+      <a href="#exam">Exam map</a>
+      <a href="#run">Run it</a>
+      <a href="code/index.html">Code</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <span class="eyebrow">AWS Certified Data Engineer – Associate · DEA-C01</span>
+    <h1>One retail data platform, built lab by lab.</h1>
+    <p class="lead">RetailFlow is a fictional e-commerce company with messy orders, customers, carts and clickstream data. This project takes that data from raw files to a governed, monitored, star-schema warehouse on AWS, using infrastructure as code throughout and running on the AWS Free plan.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/YajithVishwa/aws.data-engineering">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.7 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        View the code
+      </a>
+      <a class="btn" href="#labs">Browse the 12 labs</a>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>12</b><span>labs, guardrails to capstone</span></div>
+      <div class="stat"><b>35+</b><span>AWS services practised</span></div>
+      <div class="stat"><b>13</b><span>CloudFormation templates</span></div>
+      <div class="stat"><b>$0</b><span>card charges on the Free plan</span></div>
+    </div>
+  </div>
+
+  <section id="architecture">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Architecture</h2>
+        <p>Data comes in from four sources, lands in a three-layer S3 lake, is cleaned and modelled by Glue, and is served through Athena. Services the Free plan blocks run locally in Docker and are shown with dashed borders.</p>
+      </div>
+      <div class="diagram-card">
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 1000 560" role="img" aria-labelledby="arch-title arch-desc">
+            <title id="arch-title">RetailFlow architecture</title>
+            <desc id="arch-desc">Sources flow through ingestion services into the raw, curated and analytics S3 layers, which are catalogued by Glue and queried by Athena, Postgres and a Streamlit dashboard. Orchestration, security, operations and delivery run across all layers.</desc>
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker>
+              <marker id="ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head strong" d="M0 0 10 5 0 10z"/></marker>
+            </defs>
+
+            <text class="h" x="20" y="22">SOURCES</text>
+            <text class="h" x="228" y="22">INGESTION</text>
+            <text class="h" x="478" y="22">S3 DATA LAKE · SSE</text>
+            <text class="h" x="738" y="22">CATALOG &amp; SERVING</text>
+
+            <rect class="box" x="20" y="40" width="170" height="54" rx="9"/>
+            <text class="t" x="34" y="63">Sample generator</text>
+            <text class="s" x="34" y="81">orders, items, customers</text>
+            <rect class="box" x="20" y="112" width="170" height="54" rx="9"/>
+            <text class="t" x="34" y="135">RDS PostgreSQL</text>
+            <text class="s" x="34" y="153">shop.orders (OLTP)</text>
+            <rect class="box" x="20" y="184" width="170" height="54" rx="9"/>
+            <text class="t" x="34" y="207">DynamoDB carts</text>
+            <text class="s" x="34" y="225">single table, TTL, PITR</text>
+            <rect class="box" x="20" y="256" width="170" height="54" rx="9"/>
+            <text class="t" x="34" y="279">Clickstream</text>
+            <text class="s" x="34" y="297">JSONL web events</text>
+            <rect class="box" x="20" y="328" width="170" height="54" rx="9"/>
+            <text class="t" x="34" y="351">Order events</text>
+            <text class="s" x="34" y="369">app → SQS messages</text>
+
+            <rect class="box" x="228" y="40" width="200" height="54" rx="9"/>
+            <text class="t" x="242" y="63">Python batch uploader</text>
+            <text class="s" x="242" y="81">multipart, idempotent, Hive keys</text>
+            <rect class="box" x="228" y="112" width="200" height="54" rx="9"/>
+            <text class="t" x="242" y="135">Glue JDBC incremental</text>
+            <text class="s" x="242" y="153">bookmarks on updated_at</text>
+            <rect class="box" x="228" y="184" width="200" height="54" rx="9"/>
+            <text class="t" x="242" y="207">Streams → EventBridge Pipes</text>
+            <text class="s" x="242" y="225">filtered CDC → SQS</text>
+            <rect class="box local" x="228" y="256" width="200" height="54" rx="9"/>
+            <text class="t" x="242" y="279">Kinesis · Firehose · Kafka</text>
+            <text class="s" x="242" y="297">LocalStack + Spark streaming</text>
+            <rect class="box" x="228" y="328" width="200" height="54" rx="9"/>
+            <text class="t" x="242" y="351">SQS → Lambda batcher</text>
+            <text class="s" x="242" y="369">partial failures + DLQ</text>
+
+            <path class="arrow" d="M190 67H222" marker-end="url(#ah)"/>
+            <path class="arrow" d="M190 139H222" marker-end="url(#ah)"/>
+            <path class="arrow" d="M190 211H222" marker-end="url(#ah)"/>
+            <path class="arrow" d="M190 283H222" marker-end="url(#ah)"/>
+            <path class="arrow" d="M190 355H222" marker-end="url(#ah)"/>
+
+            <rect class="box bronze" x="478" y="52" width="210" height="70" rx="10"/>
+            <text class="t" x="494" y="80">raw · bronze</text>
+            <text class="s" x="494" y="100">as received, immutable</text>
+            <rect class="box silver" x="478" y="180" width="210" height="70" rx="10"/>
+            <text class="t" x="494" y="208">curated · silver</text>
+            <text class="s" x="494" y="228">typed, deduped Parquet</text>
+            <rect class="box gold" x="478" y="308" width="210" height="70" rx="10"/>
+            <text class="t" x="494" y="336">analytics · gold</text>
+            <text class="s" x="494" y="356">aggregates + Iceberg star</text>
+
+            <path class="arrow" d="M428 67H472" marker-end="url(#ah)"/>
+            <path class="arrow" d="M428 139C450 139 450 100 472 96" marker-end="url(#ah)"/>
+            <path class="arrow" d="M428 211C452 211 452 112 472 108" marker-end="url(#ah)"/>
+            <path class="arrow" d="M428 283C456 283 456 118 472 116" marker-end="url(#ah)"/>
+            <path class="arrow" d="M428 355C460 355 460 122 472 120" marker-end="url(#ah)"/>
+
+            <path class="arrow strong" d="M583 122V174" marker-end="url(#ahs)"/>
+            <path class="arrow strong" d="M583 250V302" marker-end="url(#ahs)"/>
+            <rect x="594" y="138" width="66" height="22" rx="11" fill="var(--accent-soft)"/>
+            <text class="chip-t" x="604" y="153">Glue ETL</text>
+            <rect x="594" y="266" width="62" height="22" rx="11" fill="var(--accent-soft)"/>
+            <text class="chip-t" x="604" y="281">DQ gate</text>
+
+            <rect class="box" x="738" y="40" width="240" height="54" rx="9"/>
+            <text class="t" x="752" y="63">Glue Data Catalog</text>
+            <text class="s" x="752" y="81">crawler, Lake Formation tags</text>
+            <rect class="box" x="738" y="132" width="240" height="54" rx="9"/>
+            <text class="t" x="752" y="155">Athena + Iceberg</text>
+            <text class="s" x="752" y="173">SCD2 star, MERGE, time travel</text>
+            <rect class="box local" x="738" y="224" width="240" height="54" rx="9"/>
+            <text class="t" x="752" y="247">Postgres warehouse</text>
+            <text class="s" x="752" y="265">Redshift-style SQL, local</text>
+            <rect class="box local" x="738" y="316" width="240" height="54" rx="9"/>
+            <text class="t" x="752" y="339">Streamlit dashboard</text>
+            <text class="s" x="752" y="357">QuickSight substitute</text>
+
+            <path class="arrow" d="M688 87C712 87 712 67 732 67" marker-end="url(#ah)"/>
+            <path class="arrow" d="M688 215C712 215 712 159 732 159" marker-end="url(#ah)"/>
+            <path class="arrow" d="M688 343C712 343 712 159 732 162" marker-end="url(#ah)"/>
+            <path class="arrow" d="M688 350C716 350 716 251 732 251" marker-end="url(#ah)"/>
+            <path class="arrow" d="M858 186V218" marker-end="url(#ah)"/>
+            <path class="arrow" d="M978 159C994 159 994 343 984 343" marker-end="url(#ah)"/>
+
+            <rect class="band" x="20" y="412" width="958" height="128" rx="12"/>
+            <text class="h" x="40" y="440">ORCHESTRATION</text>
+            <text class="s" x="40" y="462">Step Functions pipeline</text>
+            <text class="s" x="40" y="480">EventBridge rule + Scheduler</text>
+            <text class="s" x="40" y="498">Glue Workflow · Airflow DAG</text>
+            <text class="h" x="282" y="440">SECURITY &amp; GOVERNANCE</text>
+            <text class="s" x="282" y="462">IAM least privilege · KMS CMK</text>
+            <text class="s" x="282" y="480">Lake Formation filters + LF-Tags</text>
+            <text class="s" x="282" y="498">PII detection · VPC endpoints</text>
+            <text class="h" x="524" y="440">OPERATIONS</text>
+            <text class="s" x="524" y="462">CloudWatch alarms + dashboard</text>
+            <text class="s" x="524" y="480">Logs Insights · CloudTrail in Athena</text>
+            <text class="s" x="524" y="498">SNS alerts · budgets</text>
+            <text class="h" x="766" y="440">DELIVERY</text>
+            <text class="s" x="766" y="462">CloudFormation, all layers</text>
+            <text class="s" x="766" y="480">CodeBuild CI · pytest · cfn-lint</text>
+            <text class="s" x="766" y="498">rebuild-all · teardown-all</text>
+          </svg>
+        </div>
+        <div class="scroll-hint">Swipe sideways to see the whole diagram.</div>
+        <div class="legend">
+          <span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>Runs on AWS</span>
+          <span><i style="background:var(--local-soft);border:1px dashed var(--local)"></i>Local substitute (Docker)</span>
+          <span><i style="background:var(--accent)"></i>Glue processing</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="layers">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Medallion layers</h2>
+        <p>Each layer is its own encrypted, versioned, public-access-blocked bucket with a TLS-only policy and lifecycle rules.</p>
+      </div>
+      <div class="layers">
+        <div class="layer bronze">
+          <h3>Bronze</h3>
+          <span class="path">s3://retailflow-&lt;account&gt;-raw/</span>
+          <ul>
+            <li>Files exactly as received, partitioned <code>ingest_date=</code></li>
+            <li>RDS extracts, CDC events, SQS micro-batches</li>
+            <li>EventBridge notifications start the pipeline</li>
+          </ul>
+        </div>
+        <div class="layer silver">
+          <h3>Silver</h3>
+          <span class="path">s3://retailflow-&lt;account&gt;-curated/</span>
+          <ul>
+            <li>Typed, deduplicated Snappy Parquet</li>
+            <li>Bad rows go to quarantine with a reason</li>
+            <li>Row counts reconciled on every run</li>
+          </ul>
+        </div>
+        <div class="layer gold">
+          <h3>Gold</h3>
+          <span class="path">s3://retailflow-&lt;account&gt;-analytics/</span>
+          <ul>
+            <li>daily_sales, customer_ltv, product_funnel</li>
+            <li>Iceberg star schema with SCD Type 2 customers</li>
+            <li>Read by Athena, the warehouse and the dashboard</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="labs">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>The labs</h2>
+        <p>Every lab adds one layer to the same platform. Open a lab for its full brief, architecture, tasks and files.</p>
+      </div>
+      <div class="filters" role="group" aria-label="Filter labs">
+        <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter" type="button" data-filter="ingest" aria-pressed="false">Ingestion</button>
+        <button class="filter" type="button" data-filter="store" aria-pressed="false">Storage</button>
+        <button class="filter" type="button" data-filter="ops" aria-pressed="false">Operations</button>
+        <button class="filter" type="button" data-filter="sec" aria-pressed="false">Security</button>
+      </div>
+
+      <div class="labs">
+        <!-- labs:start -->
+        <article class="lab" data-tags="sec ops">
+          <div class="lab-top"><span class="lab-num">0</span><h3><a href="labs/lab-00.html">Guardrails</a></h3><span class="badge done">Done</span></div>
+          <p>Cost and audit safety net before anything else, with usage budgets, anomaly detection, an alerts topic and a multi-region CloudTrail.</p>
+          <div class="chips"><span class="chip">AWS Budgets</span><span class="chip">Cost Anomaly Detection</span><span class="chip">SNS</span><span class="chip">CloudTrail</span></div>
+          <div class="files"><a href="code/infrastructure/cloudformation/00-guardrails.yaml.html">00-guardrails.yaml</a><a href="code/infrastructure/cloudformation/00-audit-trail.yaml.html">00-audit-trail.yaml</a><a class="open" href="labs/lab-00.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="store sec">
+          <div class="lab-top"><span class="lab-num">1</span><h3><a href="labs/lab-01.html">S3 data lake</a></h3><span class="badge done">Done</span></div>
+          <p>Five buckets with encryption, versioning, TLS-only policies, lifecycle and access logs, plus an idempotent uploader that writes Hive-style partitions.</p>
+          <div class="chips"><span class="chip">S3</span><span class="chip">EventBridge</span><span class="chip">boto3 multipart</span></div>
+          <div class="files"><a href="code/infrastructure/cloudformation/01-data-lake.yaml.html">01-data-lake.yaml</a><a href="code/index.html#src/ingestion/batch_upload/">batch_upload/</a><a class="open" href="labs/lab-01.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="store">
+          <div class="lab-top"><span class="lab-num">2</span><h3><a href="labs/lab-02.html">Glue Catalog + Athena</a></h3><span class="badge done">Done</span></div>
+          <p>Crawler and classifiers, a workgroup with a scan limit, CTAS to Parquet, partition projection, and Iceberg MERGE with time travel.</p>
+          <div class="chips"><span class="chip">Glue Crawler</span><span class="chip">Data Catalog</span><span class="chip">Athena</span><span class="chip">Iceberg</span></div>
+          <div class="files"><a href="code/infrastructure/cloudformation/02-catalog-athena.yaml.html">02-catalog-athena.yaml</a><a href="code/index.html#src/analytics/athena/ddl/">ddl/</a><a class="open" href="labs/lab-02.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="ingest store">
+          <div class="lab-top"><span class="lab-num">3</span><h3><a href="labs/lab-03.html">Batch ETL</a></h3><span class="badge done">Done</span></div>
+          <p>Glue 5 jobs from bronze to silver with bookmarks and reconciliation, then silver to gold. Data Quality rulesets, DataBrew profiling, and Spark tests run locally.</p>
+          <div class="chips"><span class="chip">Glue ETL</span><span class="chip">Glue Data Quality</span><span class="chip">DataBrew</span><span class="chip local">EMR → Glue image</span></div>
+          <div class="files"><a href="code/index.html#src/transformation/">transformation/</a><a href="code/infrastructure/cloudformation/03-etl.yaml.html">03-etl.yaml</a><a class="open" href="labs/lab-03.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="ingest store">
+          <div class="lab-top"><span class="lab-num">4</span><h3><a href="labs/lab-04.html">Databases &amp; ingestion</a></h3><span class="badge wip">In progress</span></div>
+          <p>RDS PostgreSQL with a managed secret, an incremental Glue JDBC extract through VPC endpoints, and a single-table DynamoDB cart model with Streams and TTL.</p>
+          <div class="chips"><span class="chip">RDS</span><span class="chip">Glue JDBC</span><span class="chip">VPC endpoints</span><span class="chip">DynamoDB</span><span class="chip local">DMS → Glue JDBC</span></div>
+          <div class="files"><a href="code/infrastructure/cloudformation/04-databases.yaml.html">04-databases.yaml</a><a href="code/infrastructure/cloudformation/04-dynamodb.yaml.html">04-dynamodb.yaml</a><a class="open" href="labs/lab-04.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="ingest">
+          <div class="lab-top"><span class="lab-num">5</span><h3><a href="labs/lab-05.html">Streaming</a></h3><span class="badge built">Built</span></div>
+          <p>Kinesis producers, checkpointed consumers and resharding, Firehose to S3, Kafka consumer groups, windowed Spark streaming, an SQS to Lambda micro-batcher with a DLQ, and EventBridge Pipes filtering cart CDC.</p>
+          <div class="chips"><span class="chip">SQS</span><span class="chip">Lambda</span><span class="chip">EventBridge Pipes</span><span class="chip local">Kinesis</span><span class="chip local">Firehose</span><span class="chip local">MSK → Kafka</span><span class="chip local">Flink → Spark</span></div>
+          <div class="files"><a href="code/index.html#src/streaming/">streaming/</a><a href="code/infrastructure/cloudformation/05-streaming.yaml.html">05-streaming.yaml</a><a class="open" href="labs/lab-05.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="store">
+          <div class="lab-top"><span class="lab-num">6</span><h3><a href="labs/lab-06.html">Warehouse &amp; lakehouse</a></h3><span class="badge built">Built</span></div>
+          <p>A star schema in Athena Iceberg with SCD Type 2 customers loaded by MERGE, the same model in Postgres with stored procedures, and Redshift DDL showing distribution and sort keys.</p>
+          <div class="chips"><span class="chip">Athena Iceberg</span><span class="chip">SCD Type 2</span><span class="chip local">Redshift → Postgres</span></div>
+          <div class="files"><a href="code/index.html#src/analytics/athena/star/">star/</a><a href="code/index.html#src/warehouse/">warehouse/</a><a class="open" href="labs/lab-06.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="ops">
+          <div class="lab-top"><span class="lab-num">7</span><h3><a href="labs/lab-07.html">Orchestration</a></h3><span class="badge built">Built</span></div>
+          <p>A Step Functions pipeline (crawl, silver, quality gate, gold) started by S3 events or a nightly schedule, the same flow as a Glue Workflow, and an Airflow DAG.</p>
+          <div class="chips"><span class="chip">Step Functions</span><span class="chip">EventBridge Scheduler</span><span class="chip">Glue Workflows</span><span class="chip local">MWAA → Airflow</span></div>
+          <div class="files"><a href="code/infrastructure/cloudformation/07-orchestration.yaml.html">07-orchestration.yaml</a><a href="code/index.html#src/orchestration/">orchestration/</a><a class="open" href="labs/lab-07.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="sec">
+          <div class="lab-top"><span class="lab-num">8</span><h3><a href="labs/lab-08.html">Security &amp; governance</a></h3><span class="badge built">Built</span></div>
+          <p>A KMS key with an SSE-KMS-only bucket, Lake Formation tags and a column filter that hides PII from analysts, PII detection with hash masking, endpoint policies and Access Analyzer.</p>
+          <div class="chips"><span class="chip">KMS</span><span class="chip">Lake Formation</span><span class="chip">IAM Access Analyzer</span><span class="chip local">Macie → Glue PII</span></div>
+          <div class="files"><a href="code/infrastructure/cloudformation/08-security.yaml.html">08-security.yaml</a><a href="code/index.html#src/governance/">governance/</a><a class="open" href="labs/lab-08.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="ops">
+          <div class="lab-top"><span class="lab-num">9</span><h3><a href="labs/lab-09.html">Monitoring &amp; troubleshooting</a></h3><span class="badge built">Built</span></div>
+          <p>Failure events routed to SNS, alarms on Lambda errors, queue age and the DLQ, a CloudWatch dashboard, saved Logs Insights queries, CloudTrail queried in Athena, and four break-and-fix drills.</p>
+          <div class="chips"><span class="chip">CloudWatch</span><span class="chip">Logs Insights</span><span class="chip">CloudTrail</span><span class="chip">EventBridge</span></div>
+          <div class="files"><a href="code/infrastructure/cloudformation/09-monitoring.yaml.html">09-monitoring.yaml</a><a href="code/scripts/drills/break-and-fix.ps1.html">break-and-fix.ps1</a><a class="open" href="labs/lab-09.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="ops">
+          <div class="lab-top"><span class="lab-num">10</span><h3><a href="labs/lab-10.html">IaC, CI/CD &amp; BI</a></h3><span class="badge built">Built</span></div>
+          <p>A CodeBuild project that lints templates, runs the unit tests and publishes Glue artifacts only when they pass, plus a Streamlit dashboard over the gold tables.</p>
+          <div class="chips"><span class="chip">CodeBuild</span><span class="chip">CloudFormation</span><span class="chip local">QuickSight → Streamlit</span></div>
+          <div class="files"><a href="code/buildspec.yml.html">buildspec.yml</a><a href="code/src/analytics/dashboard_streamlit/app.py.html">app.py</a><a class="open" href="labs/lab-10.html">Open lab →</a></div>
+        </article>
+
+        <article class="lab" data-tags="ops">
+          <div class="lab-top"><span class="lab-num">11</span><h3><a href="labs/lab-11.html">Capstone</a></h3><span class="badge built">Built</span></div>
+          <p>Rebuild the whole platform phase by phase, run a health check across stacks, buckets, catalog, jobs, alerts and cost risks, and tear it all down safely.</p>
+          <div class="chips"><span class="chip">rebuild-all</span><span class="chip">verify-platform</span><span class="chip">teardown-all</span></div>
+          <div class="files"><a href="code/scripts/setup/rebuild-all.ps1.html">rebuild-all.ps1</a><a href="code/scripts/utils/verify_platform.py.html">verify_platform.py</a><a class="open" href="labs/lab-11.html">Open lab →</a></div>
+        </article>
+        <!-- labs:end -->
+      </div>
+    </div>
+  </section>
+
+  <section id="substitutes">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Free plan, full syllabus</h2>
+        <p>The AWS Free plan blocks several services the exam covers. Each one is practised with a local substitute that uses the same API or the same concepts, so nothing on the syllabus is skipped.</p>
+      </div>
+      <table class="subs">
+        <thead><tr><th>Exam service</th><th class="arrow-cell"></th><th>Practised with</th></tr></thead>
+        <tbody>
+          <tr><td>Kinesis Data Streams <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>LocalStack, using the same boto3 calls</td></tr>
+          <tr><td>Data Firehose <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>LocalStack delivery stream to S3 with GZIP</td></tr>
+          <tr><td>Amazon MSK <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>Apache Kafka 3.9 in Docker</td></tr>
+          <tr><td>Managed Flink <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>Spark Structured Streaming with windows and watermarks</td></tr>
+          <tr><td>Amazon EMR <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>Glue jobs plus the AWS Glue 5 Docker image</td></tr>
+          <tr><td>AWS DMS <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>Incremental Glue JDBC extract with bookmarks</td></tr>
+          <tr><td>Amazon Redshift <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>Iceberg star schema in Athena plus a Postgres warehouse</td></tr>
+          <tr><td>Amazon MWAA <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>Apache Airflow 2.10 in Docker</td></tr>
+          <tr><td>Amazon QuickSight <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>Streamlit dashboard over Athena</td></tr>
+          <tr><td>Amazon Macie <span class="blocked">blocked</span></td><td class="arrow-cell">→</td><td>Glue sensitive data detection</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="exam">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Exam domains</h2>
+        <p>The four DEA-C01 domains, their weight on the exam, and the labs that cover them.</p>
+      </div>
+      <div class="domains">
+        <div class="domain"><span class="name">Data Ingestion &amp; Transformation</span><div class="bar"><span style="width:100%"></span></div><span class="meta">34% · labs 3, 4, 5, 7</span></div>
+        <div class="domain"><span class="name">Data Store Management</span><div class="bar"><span style="width:76.5%"></span></div><span class="meta">26% · labs 1, 2, 4, 6</span></div>
+        <div class="domain"><span class="name">Data Operations &amp; Support</span><div class="bar"><span style="width:64.7%"></span></div><span class="meta">22% · labs 7, 9, 10</span></div>
+        <div class="domain"><span class="name">Data Security &amp; Governance</span><div class="bar"><span style="width:52.9%"></span></div><span class="meta">18% · labs 0, 8 + every lab</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="run">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Run it yourself</h2>
+        <p>Everything is a template or a script, so the platform can be rebuilt from scratch and torn down the same day. Settings live in a git-ignored <code>config/project.env</code>; no account ID or bucket name is hard-coded.</p>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Build</h3>
+<pre class="cmd"><span class="c"># sign in and set up Python</span>
+aws login
+python -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+
+<span class="c"># deploy phases 0–10, then health-check</span>
+.\scripts\setup\rebuild-all.ps1
+.\scripts\utils\verify-platform.ps1</pre>
+        </div>
+        <div class="card">
+          <h3>Practise locally</h3>
+<pre class="cmd"><span class="c"># streaming on LocalStack + Kafka</span>
+.\scripts\setup\run-streaming-local.ps1 -Step kinesis
+
+<span class="c"># Postgres warehouse with SCD2</span>
+.\scripts\setup\run-warehouse-local.ps1
+
+<span class="c"># Airflow and the dashboard</span>
+.\scripts\setup\run-airflow-local.ps1
+.\scripts\setup\run-dashboard.ps1</pre>
+        </div>
+        <div class="card">
+          <h3>Cost guardrails</h3>
+          <ul>
+            <li>Daily and monthly usage budgets with SNS alerts</li>
+            <li>One region, no NAT gateways, Glue jobs capped at 2 workers</li>
+            <li>Automatic triggers deploy disabled, so nothing runs unattended</li>
+            <li>Interface endpoints and RDS are stopped after each session</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Tear down</h3>
+<pre class="cmd"><span class="c"># reverse order, data kept unless asked</span>
+.\scripts\teardown\teardown-all.ps1
+.\scripts\teardown\teardown-all.ps1 -IncludeData</pre>
+          <ul><li>Confirmation needs the account ID typed in, so it can't be run by accident</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+
+<script src="assets/tree.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01-architecture.md · RetailFlow code</title>
+<meta name="description" content="Source of docs/01-architecture.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../index.html#architecture">Architecture</a>
+      <a href="../../labs/lab-00.html">Labs</a>
+      <a href="../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="docs/01-architecture.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../index.html">code</a><span>/</span><a href="../index.html#docs/">docs</a><span>/</span><b>01-architecture.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">100 lines</span>
+      <span class="used"><span class="muted">Shared</span></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/docs/01-architecture.md">View on GitHub</a>
+    </div>
+    <article class="prose"><h1>Target Architecture — RetailFlow</h1>
+<h2 id="free-plan-note">Free plan note</h2>
+<p>The diagram below is the <em>target</em> design the exam thinks in. On this Free-plan account:
+DMS → Glue JDBC incremental extract · Kinesis/Firehose → LocalStack (+ SQS/Lambda on AWS) ·
+EMR → Glue / local Spark · Redshift → Iceberg star schema in Athena + local Postgres ·
+QuickSight → Streamlit. See <a href="03-exam-coverage.md.html">03-exam-coverage.md</a>.</p>
+<h2 id="end-to-end-data-flow">End-to-end data flow</h2>
+<pre class="hl"><code>flowchart LR
+    subgraph Sources
+        GEN[Python data&lt;br/&gt;generator]
+        RDS[(RDS PostgreSQL&lt;br/&gt;orders DB)]
+        DDB[(DynamoDB&lt;br/&gt;carts)]
+        WEB[Clickstream&lt;br/&gt;producer]
+    end
+
+    subgraph Ingestion
+        DMS[DMS&lt;br/&gt;full load + CDC]
+        STR[DynamoDB Streams&lt;br/&gt;+ Lambda]
+        KDS[Kinesis Data&lt;br/&gt;Streams]
+        FH[Firehose&lt;br/&gt;→ Parquet]
+        LAM[Lambda&lt;br/&gt;consumer]
+    end
+
+    subgraph Lake["S3 Data Lake (SSE-KMS)"]
+        RAW[(raw / bronze)]
+        CUR[(curated / silver)]
+        GOLD[(analytics / gold)]
+    end
+
+    subgraph Processing
+        CRAWL[Glue Crawlers&lt;br/&gt;+ Data Catalog]
+        GJ[Glue ETL jobs&lt;br/&gt;+ Data Quality]
+        EMR[EMR Serverless]
+    end
+
+    subgraph Consumption
+        ATH[Athena]
+        RS[Redshift Serverless&lt;br/&gt;+ Spectrum]
+        QS[QuickSight]
+    end
+
+    GEN --&gt;|batch CSV| RAW
+    RDS --&gt; DMS --&gt; RAW
+    DDB --&gt; STR --&gt; RAW
+    WEB --&gt; KDS --&gt; FH --&gt; RAW
+    KDS --&gt; LAM
+
+    RAW --&gt; CRAWL
+    RAW --&gt; GJ --&gt; CUR --&gt; GJ --&gt; GOLD
+    CUR --&gt; EMR --&gt; GOLD
+
+    GOLD --&gt; ATH --&gt; QS
+    GOLD --&gt;|COPY| RS --&gt; QS
+    CRAWL -.catalog.-&gt; ATH
+    CRAWL -.catalog.-&gt; RS
+</code></pre>
+<h2 id="cross-cutting-layers">Cross-cutting layers</h2>
+<pre class="hl"><code>flowchart TB
+    ORCH["Orchestration: EventBridge (rules + Scheduler) → Step Functions → Glue / Lambda / Redshift Data API · SNS alerts · SQS DLQs · Airflow (local) / MWAA (theory)"]
+    SEC["Security &amp; governance: IAM roles · KMS · Secrets Manager · Lake Formation (LF-Tags, row/column filters) · Macie · VPC endpoints"]
+    OPS["Operations: CloudWatch metrics/alarms/dashboards/Logs Insights · CloudTrail · Glue DQ results · Cost Budgets"]
+    IAC["Delivery: CloudFormation / SAM · GitHub · CodeBuild / CodePipeline"]
+</code></pre>
+<h2 id="s3-layout">S3 layout</h2>
+<pre class="hl"><code>s3://retailflow-&lt;acct&gt;-raw/            # bronze: as-received, immutable
+    orders/ingest_date=YYYY-MM-DD/
+    customers/  products/  order_items/
+    clickstream/year=/month=/day=/hour=/    (Firehose)
+    dms/public/orders/                      (DMS full load + CDC)
+    carts_changes/                          (DynamoDB Streams)
+s3://retailflow-&lt;acct&gt;-curated/        # silver: cleaned, typed, deduped Parquet
+s3://retailflow-&lt;acct&gt;-analytics/      # gold: aggregates &amp; star schema, Parquet/Iceberg
+s3://retailflow-&lt;acct&gt;-athena-results/
+s3://retailflow-&lt;acct&gt;-scripts/        # Glue scripts, Lambda zips, DQ rules
+s3://retailflow-&lt;acct&gt;-logs/           # S3 access logs, CloudTrail
+</code></pre>
+<h2 id="datasets">Datasets</h2>
+<table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>Format</th>
+<th>Volume</th>
+<th>Key fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>customers</td>
+<td>CSV</td>
+<td>5k rows</td>
+<td>customer_id, name, email (PII), phone (PII), city, signup_date</td>
+</tr>
+<tr>
+<td>products</td>
+<td>CSV</td>
+<td>500 rows</td>
+<td>product_id, name, category, price</td>
+</tr>
+<tr>
+<td>orders</td>
+<td>CSV / RDS</td>
+<td>50k rows</td>
+<td>order_id, customer_id, order_ts, status, total</td>
+</tr>
+<tr>
+<td>order_items</td>
+<td>CSV / RDS</td>
+<td>~150k rows</td>
+<td>order_id, product_id, qty, unit_price</td>
+</tr>
+<tr>
+<td>clickstream</td>
+<td>JSON (nested)</td>
+<td>streamed</td>
+<td>event_id, session_id, customer_id, event_type, product_id, ts, device{}</td>
+</tr>
+<tr>
+<td>carts</td>
+<td>DynamoDB items</td>
+<td>~1k</td>
+<td>PK=customer_id, SK=product_id, qty, updated_at</td>
+</tr>
+</tbody>
+</table>
+<p>Data includes intentional <strong>dirty records</strong> (nulls, duplicates, bad dates, negative prices) so
+cleaning and Data Quality rules have something to catch.</p>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1">  1</a></span>
+<span class="normal"><a href="#L-2">  2</a></span>
+<span class="normal"><a href="#L-3">  3</a></span>
+<span class="normal"><a href="#L-4">  4</a></span>
+<span class="normal"><a href="#L-5">  5</a></span>
+<span class="normal"><a href="#L-6">  6</a></span>
+<span class="normal"><a href="#L-7">  7</a></span>
+<span class="normal"><a href="#L-8">  8</a></span>
+<span class="normal"><a href="#L-9">  9</a></span>
+<span class="normal"><a href="#L-10"> 10</a></span>
+<span class="normal"><a href="#L-11"> 11</a></span>
+<span class="normal"><a href="#L-12"> 12</a></span>
+<span class="normal"><a href="#L-13"> 13</a></span>
+<span class="normal"><a href="#L-14"> 14</a></span>
+<span class="normal"><a href="#L-15"> 15</a></span>
+<span class="normal"><a href="#L-16"> 16</a></span>
+<span class="normal"><a href="#L-17"> 17</a></span>
+<span class="normal"><a href="#L-18"> 18</a></span>
+<span class="normal"><a href="#L-19"> 19</a></span>
+<span class="normal"><a href="#L-20"> 20</a></span>
+<span class="normal"><a href="#L-21"> 21</a></span>
+<span class="normal"><a href="#L-22"> 22</a></span>
+<span class="normal"><a href="#L-23"> 23</a></span>
+<span class="normal"><a href="#L-24"> 24</a></span>
+<span class="normal"><a href="#L-25"> 25</a></span>
+<span class="normal"><a href="#L-26"> 26</a></span>
+<span class="normal"><a href="#L-27"> 27</a></span>
+<span class="normal"><a href="#L-28"> 28</a></span>
+<span class="normal"><a href="#L-29"> 29</a></span>
+<span class="normal"><a href="#L-30"> 30</a></span>
+<span class="normal"><a href="#L-31"> 31</a></span>
+<span class="normal"><a href="#L-32"> 32</a></span>
+<span class="normal"><a href="#L-33"> 33</a></span>
+<span class="normal"><a href="#L-34"> 34</a></span>
+<span class="normal"><a href="#L-35"> 35</a></span>
+<span class="normal"><a href="#L-36"> 36</a></span>
+<span class="normal"><a href="#L-37"> 37</a></span>
+<span class="normal"><a href="#L-38"> 38</a></span>
+<span class="normal"><a href="#L-39"> 39</a></span>
+<span class="normal"><a href="#L-40"> 40</a></span>
+<span class="normal"><a href="#L-41"> 41</a></span>
+<span class="normal"><a href="#L-42"> 42</a></span>
+<span class="normal"><a href="#L-43"> 43</a></span>
+<span class="normal"><a href="#L-44"> 44</a></span>
+<span class="normal"><a href="#L-45"> 45</a></span>
+<span class="normal"><a href="#L-46"> 46</a></span>
+<span class="normal"><a href="#L-47"> 47</a></span>
+<span class="normal"><a href="#L-48"> 48</a></span>
+<span class="normal"><a href="#L-49"> 49</a></span>
+<span class="normal"><a href="#L-50"> 50</a></span>
+<span class="normal"><a href="#L-51"> 51</a></span>
+<span class="normal"><a href="#L-52"> 52</a></span>
+<span class="normal"><a href="#L-53"> 53</a></span>
+<span class="normal"><a href="#L-54"> 54</a></span>
+<span class="normal"><a href="#L-55"> 55</a></span>
+<span class="normal"><a href="#L-56"> 56</a></span>
+<span class="normal"><a href="#L-57"> 57</a></span>
+<span class="normal"><a href="#L-58"> 58</a></span>
+<span class="normal"><a href="#L-59"> 59</a></span>
+<span class="normal"><a href="#L-60"> 60</a></span>
+<span class="normal"><a href="#L-61"> 61</a></span>
+<span class="normal"><a href="#L-62"> 62</a></span>
+<span class="normal"><a href="#L-63"> 63</a></span>
+<span class="normal"><a href="#L-64"> 64</a></span>
+<span class="normal"><a href="#L-65"> 65</a></span>
+<span class="normal"><a href="#L-66"> 66</a></span>
+<span class="normal"><a href="#L-67"> 67</a></span>
+<span class="normal"><a href="#L-68"> 68</a></span>
+<span class="normal"><a href="#L-69"> 69</a></span>
+<span class="normal"><a href="#L-70"> 70</a></span>
+<span class="normal"><a href="#L-71"> 71</a></span>
+<span class="normal"><a href="#L-72"> 72</a></span>
+<span class="normal"><a href="#L-73"> 73</a></span>
+<span class="normal"><a href="#L-74"> 74</a></span>
+<span class="normal"><a href="#L-75"> 75</a></span>
+<span class="normal"><a href="#L-76"> 76</a></span>
+<span class="normal"><a href="#L-77"> 77</a></span>
+<span class="normal"><a href="#L-78"> 78</a></span>
+<span class="normal"><a href="#L-79"> 79</a></span>
+<span class="normal"><a href="#L-80"> 80</a></span>
+<span class="normal"><a href="#L-81"> 81</a></span>
+<span class="normal"><a href="#L-82"> 82</a></span>
+<span class="normal"><a href="#L-83"> 83</a></span>
+<span class="normal"><a href="#L-84"> 84</a></span>
+<span class="normal"><a href="#L-85"> 85</a></span>
+<span class="normal"><a href="#L-86"> 86</a></span>
+<span class="normal"><a href="#L-87"> 87</a></span>
+<span class="normal"><a href="#L-88"> 88</a></span>
+<span class="normal"><a href="#L-89"> 89</a></span>
+<span class="normal"><a href="#L-90"> 90</a></span>
+<span class="normal"><a href="#L-91"> 91</a></span>
+<span class="normal"><a href="#L-92"> 92</a></span>
+<span class="normal"><a href="#L-93"> 93</a></span>
+<span class="normal"><a href="#L-94"> 94</a></span>
+<span class="normal"><a href="#L-95"> 95</a></span>
+<span class="normal"><a href="#L-96"> 96</a></span>
+<span class="normal"><a href="#L-97"> 97</a></span>
+<span class="normal"><a href="#L-98"> 98</a></span>
+<span class="normal"><a href="#L-99"> 99</a></span>
+<span class="normal"><a href="#L-100">100</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Target Architecture — RetailFlow</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="gu">## Free plan note</span>
+<a id="L-4" name="L-4"></a>The diagram below is the <span class="ge">*target*</span> design the exam thinks in. On this Free-plan account:
+<a id="L-5" name="L-5"></a>DMS → Glue JDBC incremental extract · Kinesis/Firehose → LocalStack (+ SQS/Lambda on AWS) ·
+<a id="L-6" name="L-6"></a>EMR → Glue / local Spark · Redshift → Iceberg star schema in Athena + local Postgres ·
+<a id="L-7" name="L-7"></a>QuickSight → Streamlit. See [<span class="nt">03-exam-coverage.md</span>](<span class="na">03-exam-coverage.md</span>).
+<a id="L-8" name="L-8"></a>
+<a id="L-9" name="L-9"></a><span class="gu">## End-to-end data flow</span>
+<a id="L-10" name="L-10"></a>
+<a id="L-11" name="L-11"></a><span class="sb">```mermaid</span>
+<a id="L-12" name="L-12"></a><span class="s">flowchart LR</span>
+<a id="L-13" name="L-13"></a><span class="s">    subgraph Sources</span>
+<a id="L-14" name="L-14"></a><span class="s">        GEN[Python data&lt;br/&gt;generator]</span>
+<a id="L-15" name="L-15"></a><span class="s">        RDS[(RDS PostgreSQL&lt;br/&gt;orders DB)]</span>
+<a id="L-16" name="L-16"></a><span class="s">        DDB[(DynamoDB&lt;br/&gt;carts)]</span>
+<a id="L-17" name="L-17"></a><span class="s">        WEB[Clickstream&lt;br/&gt;producer]</span>
+<a id="L-18" name="L-18"></a><span class="s">    end</span>
+<a id="L-19" name="L-19"></a>
+<a id="L-20" name="L-20"></a><span class="s">    subgraph Ingestion</span>
+<a id="L-21" name="L-21"></a><span class="s">        DMS[DMS&lt;br/&gt;full load + CDC]</span>
+<a id="L-22" name="L-22"></a><span class="s">        STR[DynamoDB Streams&lt;br/&gt;+ Lambda]</span>
+<a id="L-23" name="L-23"></a><span class="s">        KDS[Kinesis Data&lt;br/&gt;Streams]</span>
+<a id="L-24" name="L-24"></a><span class="s">        FH[Firehose&lt;br/&gt;→ Parquet]</span>
+<a id="L-25" name="L-25"></a><span class="s">        LAM[Lambda&lt;br/&gt;consumer]</span>
+<a id="L-26" name="L-26"></a><span class="s">    end</span>
+<a id="L-27" name="L-27"></a>
+<a id="L-28" name="L-28"></a><span class="s">    subgraph Lake["S3 Data Lake (SSE-KMS)"]</span>
+<a id="L-29" name="L-29"></a><span class="s">        RAW[(raw / bronze)]</span>
+<a id="L-30" name="L-30"></a><span class="s">        CUR[(curated / silver)]</span>
+<a id="L-31" name="L-31"></a><span class="s">        GOLD[(analytics / gold)]</span>
+<a id="L-32" name="L-32"></a><span class="s">    end</span>
+<a id="L-33" name="L-33"></a>
+<a id="L-34" name="L-34"></a><span class="s">    subgraph Processing</span>
+<a id="L-35" name="L-35"></a><span class="s">        CRAWL[Glue Crawlers&lt;br/&gt;+ Data Catalog]</span>
+<a id="L-36" name="L-36"></a><span class="s">        GJ[Glue ETL jobs&lt;br/&gt;+ Data Quality]</span>
+<a id="L-37" name="L-37"></a><span class="s">        EMR[EMR Serverless]</span>
+<a id="L-38" name="L-38"></a><span class="s">    end</span>
+<a id="L-39" name="L-39"></a>
+<a id="L-40" name="L-40"></a><span class="s">    subgraph Consumption</span>
+<a id="L-41" name="L-41"></a><span class="s">        ATH[Athena]</span>
+<a id="L-42" name="L-42"></a><span class="s">        RS[Redshift Serverless&lt;br/&gt;+ Spectrum]</span>
+<a id="L-43" name="L-43"></a><span class="s">        QS[QuickSight]</span>
+<a id="L-44" name="L-44"></a><span class="s">    end</span>
+<a id="L-45" name="L-45"></a>
+<a id="L-46" name="L-46"></a><span class="s">    GEN --&gt;|batch CSV| RAW</span>
+<a id="L-47" name="L-47"></a><span class="s">    RDS --&gt; DMS --&gt; RAW</span>
+<a id="L-48" name="L-48"></a><span class="s">    DDB --&gt; STR --&gt; RAW</span>
+<a id="L-49" name="L-49"></a><span class="s">    WEB --&gt; KDS --&gt; FH --&gt; RAW</span>
+<a id="L-50" name="L-50"></a><span class="s">    KDS --&gt; LAM</span>
+<a id="L-51" name="L-51"></a>
+<a id="L-52" name="L-52"></a><span class="s">    RAW --&gt; CRAWL</span>
+<a id="L-53" name="L-53"></a><span class="s">    RAW --&gt; GJ --&gt; CUR --&gt; GJ --&gt; GOLD</span>
+<a id="L-54" name="L-54"></a><span class="s">    CUR --&gt; EMR --&gt; GOLD</span>
+<a id="L-55" name="L-55"></a>
+<a id="L-56" name="L-56"></a><span class="s">    GOLD --&gt; ATH --&gt; QS</span>
+<a id="L-57" name="L-57"></a><span class="s">    GOLD --&gt;|COPY| RS --&gt; QS</span>
+<a id="L-58" name="L-58"></a><span class="s">    CRAWL -.catalog.-&gt; ATH</span>
+<a id="L-59" name="L-59"></a><span class="s">    CRAWL -.catalog.-&gt; RS</span>
+<a id="L-60" name="L-60"></a><span class="sb">```</span>
+<a id="L-61" name="L-61"></a>
+<a id="L-62" name="L-62"></a><span class="gu">## Cross-cutting layers</span>
+<a id="L-63" name="L-63"></a>
+<a id="L-64" name="L-64"></a><span class="sb">```mermaid</span>
+<a id="L-65" name="L-65"></a><span class="s">flowchart TB</span>
+<a id="L-66" name="L-66"></a><span class="s">    ORCH["Orchestration: EventBridge (rules + Scheduler) → Step Functions → Glue / Lambda / Redshift Data API · SNS alerts · SQS DLQs · Airflow (local) / MWAA (theory)"]</span>
+<a id="L-67" name="L-67"></a><span class="s">    SEC["Security &amp; governance: IAM roles · KMS · Secrets Manager · Lake Formation (LF-Tags, row/column filters) · Macie · VPC endpoints"]</span>
+<a id="L-68" name="L-68"></a><span class="s">    OPS["Operations: CloudWatch metrics/alarms/dashboards/Logs Insights · CloudTrail · Glue DQ results · Cost Budgets"]</span>
+<a id="L-69" name="L-69"></a><span class="s">    IAC["Delivery: CloudFormation / SAM · GitHub · CodeBuild / CodePipeline"]</span>
+<a id="L-70" name="L-70"></a><span class="sb">```</span>
+<a id="L-71" name="L-71"></a>
+<a id="L-72" name="L-72"></a><span class="gu">## S3 layout</span>
+<a id="L-73" name="L-73"></a>
+<a id="L-74" name="L-74"></a><span class="sb">```</span>
+<a id="L-75" name="L-75"></a><span class="sb">s3://retailflow-&lt;acct&gt;-raw/            # bronze: as-received, immutable</span>
+<a id="L-76" name="L-76"></a><span class="sb">    orders/ingest_date=YYYY-MM-DD/</span>
+<a id="L-77" name="L-77"></a><span class="sb">    customers/  products/  order_items/</span>
+<a id="L-78" name="L-78"></a><span class="sb">    clickstream/year=/month=/day=/hour=/    (Firehose)</span>
+<a id="L-79" name="L-79"></a><span class="sb">    dms/public/orders/                      (DMS full load + CDC)</span>
+<a id="L-80" name="L-80"></a><span class="sb">    carts_changes/                          (DynamoDB Streams)</span>
+<a id="L-81" name="L-81"></a><span class="sb">s3://retailflow-&lt;acct&gt;-curated/        # silver: cleaned, typed, deduped Parquet</span>
+<a id="L-82" name="L-82"></a><span class="sb">s3://retailflow-&lt;acct&gt;-analytics/      # gold: aggregates &amp; star schema, Parquet/Iceberg</span>
+<a id="L-83" name="L-83"></a><span class="sb">s3://retailflow-&lt;acct&gt;-athena-results/</span>
+<a id="L-84" name="L-84"></a><span class="sb">s3://retailflow-&lt;acct&gt;-scripts/        # Glue scripts, Lambda zips, DQ rules</span>
+<a id="L-85" name="L-85"></a><span class="sb">s3://retailflow-&lt;acct&gt;-logs/           # S3 access logs, CloudTrail</span>
+<a id="L-86" name="L-86"></a><span class="sb">```</span>
+<a id="L-87" name="L-87"></a>
+<a id="L-88" name="L-88"></a><span class="gu">## Datasets</span>
+<a id="L-89" name="L-89"></a>
+<a id="L-90" name="L-90"></a>| Dataset | Format | Volume | Key fields |
+<a id="L-91" name="L-91"></a>|---|---|---|---|
+<a id="L-92" name="L-92"></a>| customers | CSV | 5k rows | customer_id, name, email (PII), phone (PII), city, signup_date |
+<a id="L-93" name="L-93"></a>| products | CSV | 500 rows | product_id, name, category, price |
+<a id="L-94" name="L-94"></a>| orders | CSV / RDS | 50k rows | order_id, customer_id, order_ts, status, total |
+<a id="L-95" name="L-95"></a>| order_items | CSV / RDS | ~150k rows | order_id, product_id, qty, unit_price |
+<a id="L-96" name="L-96"></a>| clickstream | JSON (nested) | streamed | event_id, session_id, customer_id, event_type, product_id, ts, device{} |
+<a id="L-97" name="L-97"></a>| carts | DynamoDB items | ~1k | PK=customer_id, SK=product_id, qty, updated_at |
+<a id="L-98" name="L-98"></a>
+<a id="L-99" name="L-99"></a>Data includes intentional <span class="gs">**dirty records**</span> (nulls, duplicates, bad dates, negative prices) so
+<a id="L-100" name="L-100"></a>cleaning and Data Quality rules have something to catch.
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../assets/tree.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

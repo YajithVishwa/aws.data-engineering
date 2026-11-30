@@ -1,0 +1,58 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Lab 4 interface VPC endpoints for the Glue JDBC job (deploy per JDBC session, delete afterwards)
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: Default VPC ID
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: The single subnet used by the Glue connection
+  GlueSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Glue security group (self-referencing, so it allows 443 from the Glue workers)
+
+Resources:
+  SecretsManagerEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref VpcId
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.secretsmanager
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds:
+        - !Ref SubnetId
+      SecurityGroupIds:
+        - !Ref GlueSecurityGroupId
+
+  GlueEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref VpcId
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.glue
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds:
+        - !Ref SubnetId
+      SecurityGroupIds:
+        - !Ref GlueSecurityGroupId
+
+  StsEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref VpcId
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.sts
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds:
+        - !Ref SubnetId
+      SecurityGroupIds:
+        - !Ref GlueSecurityGroupId
+
+Outputs:
+  SecretsManagerEndpointId:
+    Value: !Ref SecretsManagerEndpoint
+  GlueEndpointId:
+    Value: !Ref GlueEndpoint
+  StsEndpointId:
+    Value: !Ref StsEndpoint

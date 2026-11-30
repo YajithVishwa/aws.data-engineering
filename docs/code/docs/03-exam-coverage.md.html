@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03-exam-coverage.md · RetailFlow code</title>
+<meta name="description" content="Source of docs/03-exam-coverage.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../index.html#architecture">Architecture</a>
+      <a href="../../labs/lab-00.html">Labs</a>
+      <a href="../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="docs/03-exam-coverage.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../index.html">code</a><span>/</span><a href="../index.html#docs/">docs</a><span>/</span><b>03-exam-coverage.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">83 lines</span>
+      <span class="used"><a class="chip" href="../../labs/lab-11.html">Lab 11</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/docs/03-exam-coverage.md">View on GitHub</a>
+    </div>
+    <article class="prose"><h1>Exam Coverage Map — DEA-C01 services → where you practice them (Free plan)</h1>
+<p>☁️ AWS hands-on · 💻 Local Docker substitute (same API or same concepts) · 📘 Theory drill
+<strong>Bold</strong> = heavily tested on the exam.</p>
+<h2 id="analytics">Analytics</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Mode</th>
+<th>Phase</th>
+<th>Substitute / how</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Amazon Athena</strong></td>
+<td>☁️</td>
+<td>2, 6, 9</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>AWS Glue</strong> (Crawlers, Catalog, ETL, Data Quality, Workflows)</td>
+<td>☁️</td>
+<td>2, 3, 7</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AWS Glue DataBrew</td>
+<td>☁️</td>
+<td>3</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>AWS Lake Formation</strong></td>
+<td>☁️</td>
+<td>8</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Amazon EMR</strong></td>
+<td>💻 📘</td>
+<td>3</td>
+<td>AWS Glue 5 Docker image = same Spark; EMR architecture as theory</td>
+</tr>
+<tr>
+<td><strong>Amazon Kinesis Data Streams</strong></td>
+<td>💻</td>
+<td>5</td>
+<td>LocalStack — identical boto3 API</td>
+</tr>
+<tr>
+<td><strong>Amazon Data Firehose</strong></td>
+<td>💻</td>
+<td>5</td>
+<td>LocalStack delivery stream → S3</td>
+</tr>
+<tr>
+<td>Managed Service for Apache Flink</td>
+<td>💻 📘</td>
+<td>5</td>
+<td>Spark Structured Streaming (windows, watermarks)</td>
+</tr>
+<tr>
+<td><strong>Amazon MSK</strong></td>
+<td>💻</td>
+<td>5</td>
+<td>Apache Kafka in Docker</td>
+</tr>
+<tr>
+<td>Amazon OpenSearch Service</td>
+<td>📘</td>
+<td>10</td>
+<td>(allowed, but not needed)</td>
+</tr>
+<tr>
+<td>Amazon QuickSight</td>
+<td>💻 📘</td>
+<td>10</td>
+<td>Streamlit dashboard over Athena</td>
+</tr>
+<tr>
+<td>AWS Data Exchange</td>
+<td>📘</td>
+<td>8</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="application-integration">Application integration</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Mode</th>
+<th>Phase</th>
+<th>Substitute / how</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Amazon EventBridge</strong> (rules, Scheduler, Pipes)</td>
+<td>☁️</td>
+<td>1, 5, 7</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>AWS Step Functions</strong></td>
+<td>☁️</td>
+<td>7</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Amazon MWAA</strong></td>
+<td>💻</td>
+<td>7</td>
+<td>Apache Airflow in Docker</td>
+</tr>
+<tr>
+<td>Amazon SNS / Amazon SQS</td>
+<td>☁️</td>
+<td>5, 7, 9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Amazon AppFlow</td>
+<td>📘</td>
+<td>4</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="compute">Compute</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Mode</th>
+<th>Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AWS Lambda</strong></td>
+<td>☁️</td>
+<td>4, 5, 7</td>
+</tr>
+<tr>
+<td>EC2 (sizing for EMR, Spot)</td>
+<td>📘</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<h2 id="database--storage">Database &amp; storage</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Mode</th>
+<th>Phase</th>
+<th>Substitute / how</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Amazon S3</strong></td>
+<td>☁️</td>
+<td>1</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Amazon Redshift</strong> (+ Spectrum, Serverless, Data API)</td>
+<td>💻 📘</td>
+<td>6</td>
+<td>Postgres in Docker for SQL; Iceberg-on-S3 star schema in Athena; Redshift design as theory</td>
+</tr>
+<tr>
+<td>Amazon RDS / Aurora</td>
+<td>☁️ / 📘</td>
+<td>4</td>
+<td>RDS PostgreSQL micro</td>
+</tr>
+<tr>
+<td><strong>Amazon DynamoDB</strong> (+ Streams)</td>
+<td>☁️</td>
+<td>4, 5</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Open table formats (<strong>Iceberg</strong>)</td>
+<td>☁️</td>
+<td>2, 6</td>
+<td>Athena Iceberg tables</td>
+</tr>
+<tr>
+<td>DocumentDB, Neptune, Keyspaces, MemoryDB, Timestream</td>
+<td>📘</td>
+<td>4</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="migration--transfer">Migration &amp; transfer</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Mode</th>
+<th>Phase</th>
+<th>Substitute / how</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AWS DMS</strong> (+ SCT)</td>
+<td>📘</td>
+<td>4</td>
+<td>Glue JDBC watermark extraction shows the same full-load + incremental idea</td>
+</tr>
+<tr>
+<td>AWS DataSync, Transfer Family, Snow Family</td>
+<td>📘</td>
+<td>4</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="security-identity--governance">Security, identity &amp; governance</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Mode</th>
+<th>Phase</th>
+<th>Substitute / how</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>IAM</strong> (roles, policies, SCPs)</td>
+<td>☁️</td>
+<td>0, 8</td>
+<td>You already met an SCP deny!</td>
+</tr>
+<tr>
+<td><strong>AWS KMS</strong></td>
+<td>☁️</td>
+<td>8</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Secrets Manager / SSM Parameter Store</td>
+<td>☁️</td>
+<td>4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Amazon Macie</td>
+<td>📘</td>
+<td>8</td>
+<td>Glue &quot;Detect sensitive data&quot; transform</td>
+</tr>
+<tr>
+<td><strong>AWS CloudTrail</strong></td>
+<td>☁️</td>
+<td>0, 9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AWS Config, Audit Manager</td>
+<td>📘</td>
+<td>8</td>
+<td>—</td>
+</tr>
+<tr>
+<td>VPC endpoints, security groups</td>
+<td>☁️</td>
+<td>4, 8</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="management-monitoring--devops">Management, monitoring &amp; DevOps</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Mode</th>
+<th>Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Amazon CloudWatch</strong></td>
+<td>☁️</td>
+<td>9</td>
+</tr>
+<tr>
+<td>AWS CloudFormation / SAM</td>
+<td>☁️</td>
+<td>every phase, 10</td>
+</tr>
+<tr>
+<td>CodeBuild / CodePipeline</td>
+<td>☁️</td>
+<td>10</td>
+</tr>
+<tr>
+<td>AWS CDK</td>
+<td>📘</td>
+<td>10</td>
+</tr>
+<tr>
+<td>AWS Budgets / Cost Explorer / Cost Anomaly Detection</td>
+<td>☁️</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="key-concept-checklist">Key concept checklist</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Batch vs streaming vs micro-batch; when to use each</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> File formats: CSV, JSON, Avro, Parquet, ORC; compression codecs</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Partitioning, bucketing, small-files compaction</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Data lake vs warehouse vs lakehouse; open table formats (Iceberg, Hudi, Delta)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Schema evolution &amp; Glue Schema Registry</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> CDC &amp; SCD Type 1/2</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Idempotent pipelines, retries, DLQs, backfills</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Data lineage, data quality dimensions, data catalogs</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Encryption at rest/in transit, masking, tokenization, anonymization</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Cost optimization for each storage/compute choice</li>
+</ul>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span>
+<span class="normal"><a href="#L-63">63</a></span>
+<span class="normal"><a href="#L-64">64</a></span>
+<span class="normal"><a href="#L-65">65</a></span>
+<span class="normal"><a href="#L-66">66</a></span>
+<span class="normal"><a href="#L-67">67</a></span>
+<span class="normal"><a href="#L-68">68</a></span>
+<span class="normal"><a href="#L-69">69</a></span>
+<span class="normal"><a href="#L-70">70</a></span>
+<span class="normal"><a href="#L-71">71</a></span>
+<span class="normal"><a href="#L-72">72</a></span>
+<span class="normal"><a href="#L-73">73</a></span>
+<span class="normal"><a href="#L-74">74</a></span>
+<span class="normal"><a href="#L-75">75</a></span>
+<span class="normal"><a href="#L-76">76</a></span>
+<span class="normal"><a href="#L-77">77</a></span>
+<span class="normal"><a href="#L-78">78</a></span>
+<span class="normal"><a href="#L-79">79</a></span>
+<span class="normal"><a href="#L-80">80</a></span>
+<span class="normal"><a href="#L-81">81</a></span>
+<span class="normal"><a href="#L-82">82</a></span>
+<span class="normal"><a href="#L-83">83</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Exam Coverage Map — DEA-C01 services → where you practice them (Free plan)</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a>☁️ AWS hands-on · 💻 Local Docker substitute (same API or same concepts) · 📘 Theory drill
+<a id="L-4" name="L-4"></a><span class="gs">**Bold**</span> = heavily tested on the exam.
+<a id="L-5" name="L-5"></a>
+<a id="L-6" name="L-6"></a><span class="gu">## Analytics</span>
+<a id="L-7" name="L-7"></a>| Service | Mode | Phase | Substitute / how |
+<a id="L-8" name="L-8"></a>|---|---|---|---|
+<a id="L-9" name="L-9"></a>| <span class="gs">**Amazon Athena**</span> | ☁️ | 2, 6, 9 | — |
+<a id="L-10" name="L-10"></a>| <span class="gs">**AWS Glue**</span> (Crawlers, Catalog, ETL, Data Quality, Workflows) | ☁️ | 2, 3, 7 | — |
+<a id="L-11" name="L-11"></a>| AWS Glue DataBrew | ☁️ | 3 | — |
+<a id="L-12" name="L-12"></a>| <span class="gs">**AWS Lake Formation**</span> | ☁️ | 8 | — |
+<a id="L-13" name="L-13"></a>| <span class="gs">**Amazon EMR**</span> | 💻 📘 | 3 | AWS Glue 5 Docker image = same Spark; EMR architecture as theory |
+<a id="L-14" name="L-14"></a>| <span class="gs">**Amazon Kinesis Data Streams**</span> | 💻 | 5 | LocalStack — identical boto3 API |
+<a id="L-15" name="L-15"></a>| <span class="gs">**Amazon Data Firehose**</span> | 💻 | 5 | LocalStack delivery stream → S3 |
+<a id="L-16" name="L-16"></a>| Managed Service for Apache Flink | 💻 📘 | 5 | Spark Structured Streaming (windows, watermarks) |
+<a id="L-17" name="L-17"></a>| <span class="gs">**Amazon MSK**</span> | 💻 | 5 | Apache Kafka in Docker |
+<a id="L-18" name="L-18"></a>| Amazon OpenSearch Service | 📘 | 10 | (allowed, but not needed) |
+<a id="L-19" name="L-19"></a>| Amazon QuickSight | 💻 📘 | 10 | Streamlit dashboard over Athena |
+<a id="L-20" name="L-20"></a>| AWS Data Exchange | 📘 | 8 | — |
+<a id="L-21" name="L-21"></a>
+<a id="L-22" name="L-22"></a><span class="gu">## Application integration</span>
+<a id="L-23" name="L-23"></a>| Service | Mode | Phase | Substitute / how |
+<a id="L-24" name="L-24"></a>|---|---|---|---|
+<a id="L-25" name="L-25"></a>| <span class="gs">**Amazon EventBridge**</span> (rules, Scheduler, Pipes) | ☁️ | 1, 5, 7 | — |
+<a id="L-26" name="L-26"></a>| <span class="gs">**AWS Step Functions**</span> | ☁️ | 7 | — |
+<a id="L-27" name="L-27"></a>| <span class="gs">**Amazon MWAA**</span> | 💻 | 7 | Apache Airflow in Docker |
+<a id="L-28" name="L-28"></a>| Amazon SNS / Amazon SQS | ☁️ | 5, 7, 9 | — |
+<a id="L-29" name="L-29"></a>| Amazon AppFlow | 📘 | 4 | — |
+<a id="L-30" name="L-30"></a>
+<a id="L-31" name="L-31"></a><span class="gu">## Compute</span>
+<a id="L-32" name="L-32"></a>| Service | Mode | Phase |
+<a id="L-33" name="L-33"></a>|---|---|---|
+<a id="L-34" name="L-34"></a>| <span class="gs">**AWS Lambda**</span> | ☁️ | 4, 5, 7 |
+<a id="L-35" name="L-35"></a>| EC2 (sizing for EMR, Spot) | 📘 | 3 |
+<a id="L-36" name="L-36"></a>
+<a id="L-37" name="L-37"></a><span class="gu">## Database &amp; storage</span>
+<a id="L-38" name="L-38"></a>| Service | Mode | Phase | Substitute / how |
+<a id="L-39" name="L-39"></a>|---|---|---|---|
+<a id="L-40" name="L-40"></a>| <span class="gs">**Amazon S3**</span> | ☁️ | 1 | — |
+<a id="L-41" name="L-41"></a>| <span class="gs">**Amazon Redshift**</span> (+ Spectrum, Serverless, Data API) | 💻 📘 | 6 | Postgres in Docker for SQL; Iceberg-on-S3 star schema in Athena; Redshift design as theory |
+<a id="L-42" name="L-42"></a>| Amazon RDS / Aurora | ☁️ / 📘 | 4 | RDS PostgreSQL micro |
+<a id="L-43" name="L-43"></a>| <span class="gs">**Amazon DynamoDB**</span> (+ Streams) | ☁️ | 4, 5 | — |
+<a id="L-44" name="L-44"></a>| Open table formats (<span class="gs">**Iceberg**</span>) | ☁️ | 2, 6 | Athena Iceberg tables |
+<a id="L-45" name="L-45"></a>| DocumentDB, Neptune, Keyspaces, MemoryDB, Timestream | 📘 | 4 | — |
+<a id="L-46" name="L-46"></a>
+<a id="L-47" name="L-47"></a><span class="gu">## Migration &amp; transfer</span>
+<a id="L-48" name="L-48"></a>| Service | Mode | Phase | Substitute / how |
+<a id="L-49" name="L-49"></a>|---|---|---|---|
+<a id="L-50" name="L-50"></a>| <span class="gs">**AWS DMS**</span> (+ SCT) | 📘 | 4 | Glue JDBC watermark extraction shows the same full-load + incremental idea |
+<a id="L-51" name="L-51"></a>| AWS DataSync, Transfer Family, Snow Family | 📘 | 4 | — |
+<a id="L-52" name="L-52"></a>
+<a id="L-53" name="L-53"></a><span class="gu">## Security, identity &amp; governance</span>
+<a id="L-54" name="L-54"></a>| Service | Mode | Phase | Substitute / how |
+<a id="L-55" name="L-55"></a>|---|---|---|---|
+<a id="L-56" name="L-56"></a>| <span class="gs">**IAM**</span> (roles, policies, SCPs) | ☁️ | 0, 8 | You already met an SCP deny! |
+<a id="L-57" name="L-57"></a>| <span class="gs">**AWS KMS**</span> | ☁️ | 8 | — |
+<a id="L-58" name="L-58"></a>| Secrets Manager / SSM Parameter Store | ☁️ | 4 | — |
+<a id="L-59" name="L-59"></a>| Amazon Macie | 📘 | 8 | Glue "Detect sensitive data" transform |
+<a id="L-60" name="L-60"></a>| <span class="gs">**AWS CloudTrail**</span> | ☁️ | 0, 9 | — |
+<a id="L-61" name="L-61"></a>| AWS Config, Audit Manager | 📘 | 8 | — |
+<a id="L-62" name="L-62"></a>| VPC endpoints, security groups | ☁️ | 4, 8 | — |
+<a id="L-63" name="L-63"></a>
+<a id="L-64" name="L-64"></a><span class="gu">## Management, monitoring &amp; DevOps</span>
+<a id="L-65" name="L-65"></a>| Service | Mode | Phase |
+<a id="L-66" name="L-66"></a>|---|---|---|
+<a id="L-67" name="L-67"></a>| <span class="gs">**Amazon CloudWatch**</span> | ☁️ | 9 |
+<a id="L-68" name="L-68"></a>| AWS CloudFormation / SAM | ☁️ | every phase, 10 |
+<a id="L-69" name="L-69"></a>| CodeBuild / CodePipeline | ☁️ | 10 |
+<a id="L-70" name="L-70"></a>| AWS CDK | 📘 | 10 |
+<a id="L-71" name="L-71"></a>| AWS Budgets / Cost Explorer / Cost Anomaly Detection | ☁️ | 0 |
+<a id="L-72" name="L-72"></a>
+<a id="L-73" name="L-73"></a><span class="gu">## Key concept checklist</span>
+<a id="L-74" name="L-74"></a><span class="k">- [ ]</span> Batch vs streaming vs micro-batch; when to use each
+<a id="L-75" name="L-75"></a><span class="k">- [ ]</span> File formats: CSV, JSON, Avro, Parquet, ORC; compression codecs
+<a id="L-76" name="L-76"></a><span class="k">- [ ]</span> Partitioning, bucketing, small-files compaction
+<a id="L-77" name="L-77"></a><span class="k">- [ ]</span> Data lake vs warehouse vs lakehouse; open table formats (Iceberg, Hudi, Delta)
+<a id="L-78" name="L-78"></a><span class="k">- [ ]</span> Schema evolution &amp; Glue Schema Registry
+<a id="L-79" name="L-79"></a><span class="k">- [ ]</span> CDC &amp; SCD Type 1/2
+<a id="L-80" name="L-80"></a><span class="k">- [ ]</span> Idempotent pipelines, retries, DLQs, backfills
+<a id="L-81" name="L-81"></a><span class="k">- [ ]</span> Data lineage, data quality dimensions, data catalogs
+<a id="L-82" name="L-82"></a><span class="k">- [ ]</span> Encryption at rest/in transit, masking, tokenization, anonymization
+<a id="L-83" name="L-83"></a><span class="k">- [ ]</span> Cost optimization for each storage/compute choice
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../assets/tree.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

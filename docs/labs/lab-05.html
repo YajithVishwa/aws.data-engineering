@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 5 · Streaming · RetailFlow</title>
+<meta name="description" content="Kinesis producers, checkpointed consumers and resharding, Firehose to S3, Kafka consumer groups, windowed Spark streaming, an SQS to Lambda micro-batcher with a DLQ, and EventBridge Pipes filtering cart CDC.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html" aria-current="page">Labs</a>
+      <a href="../code/index.html">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>All labs and sections</summary>
+  <nav aria-label="Labs">
+    <h4>Labs</h4>
+    <ol class="lab-list"><li><a href="lab-00.html"><span class="n">0</span><span class="t">Guardrails</span><span class="dot done"></span></a></li><li><a href="lab-01.html"><span class="n">1</span><span class="t">S3 data lake</span><span class="dot done"></span></a></li><li><a href="lab-02.html"><span class="n">2</span><span class="t">Glue Catalog + Athena</span><span class="dot done"></span></a></li><li><a href="lab-03.html"><span class="n">3</span><span class="t">Batch ETL</span><span class="dot done"></span></a></li><li><a href="lab-04.html"><span class="n">4</span><span class="t">Databases &amp; ingestion</span><span class="dot wip"></span></a></li><li><a href="lab-05.html" aria-current="page"><span class="n">5</span><span class="t">Streaming</span><span class="dot built"></span></a></li><li><a href="lab-06.html"><span class="n">6</span><span class="t">Warehouse &amp; lakehouse</span><span class="dot built"></span></a></li><li><a href="lab-07.html"><span class="n">7</span><span class="t">Orchestration</span><span class="dot built"></span></a></li><li><a href="lab-08.html"><span class="n">8</span><span class="t">Security &amp; governance</span><span class="dot built"></span></a></li><li><a href="lab-09.html"><span class="n">9</span><span class="t">Monitoring &amp; troubleshooting</span><span class="dot built"></span></a></li><li><a href="lab-10.html"><span class="n">10</span><span class="t">IaC, CI/CD &amp; BI</span><span class="dot built"></span></a></li><li><a href="lab-11.html"><span class="n">11</span><span class="t">Capstone</span><span class="dot built"></span></a></li></ol>
+    <h4>On this page</h4>
+    <ul class="toc"><li><a href="#files">Files</a></li><li><a href="#scenario">Scenario</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#cost-rules">Cost rules</a></li><li><a href="#task-1--kinesis-producer-consumer-and-resharding-local">Task 1 — Kinesis producer, consumer and resharding (local)</a></li><li><a href="#task-2--firehose-delivery-to-s3-local">Task 2 — Firehose delivery to S3 (local)</a></li><li><a href="#task-3--kafka-the-msk-substitute">Task 3 — Kafka (the MSK substitute)</a></li><li><a href="#task-4--windowed-aggregation-with-spark-structured-streaming-the-flink-substitute">Task 4 — Windowed aggregation with Spark Structured Streaming (the Flink substitute)</a></li><li><a href="#task-5--sqs--lambda-micro-batcher-with-a-dlq-aws">Task 5 — SQS → Lambda micro-batcher with a DLQ (AWS)</a></li><li><a href="#task-6--eventbridge-pipes-from-dynamodb-streams-aws">Task 6 — EventBridge Pipes from DynamoDB Streams (AWS)</a></li><li><a href="#how-to-run">How to run</a></li><li><a href="#exam-notes">Exam notes</a></li><li><a href="#cleanup">Cleanup</a></li></ul>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span><a href="../index.html#labs">Labs</a><span>/</span>Lab 5</nav>
+  <header class="lab-head">
+    <div class="lab-top"><span class="lab-num big">5</span><span class="badge built">Built</span></div>
+    <h1>Lab 5 — Streaming: Kinesis, Firehose, Kafka, SQS, EventBridge Pipes</h1>
+    <p class="lead">Kinesis producers, checkpointed consumers and resharding, Firehose to S3, Kafka consumer groups, windowed Spark streaming, an SQS to Lambda micro-batcher with a DLQ, and EventBridge Pipes filtering cart CDC.</p>
+    <div class="chips"><span class="chip">SQS</span><span class="chip">Lambda</span><span class="chip">EventBridge Pipes</span><span class="chip local">Kinesis</span><span class="chip local">Firehose</span><span class="chip local">MSK → Kafka</span><span class="chip local">Flink → Spark</span></div>
+  </header>
+  <section class="files-card" id="files">
+    <div class="files-head"><h2>Files</h2><a href="../code/labs/phase-05-streaming/README.md.html">Brief source</a></div>
+    <div class="file-group"><a class="folder" href="../code/index.html#src/streaming/firehose/">src/streaming/firehose/</a><ul><li><a href="../code/src/streaming/firehose/delivery.py.html"><span class="ext">Python</span>delivery.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/streaming/kafka/">src/streaming/kafka/</a><ul><li><a href="../code/src/streaming/kafka/consumer.py.html"><span class="ext">Python</span>consumer.py</a></li><li><a href="../code/src/streaming/kafka/producer.py.html"><span class="ext">Python</span>producer.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/streaming/kinesis/">src/streaming/kinesis/</a><ul><li><a href="../code/src/streaming/kinesis/consumer.py.html"><span class="ext">Python</span>consumer.py</a></li><li><a href="../code/src/streaming/kinesis/producer.py.html"><span class="ext">Python</span>producer.py</a></li><li><a href="../code/src/streaming/kinesis/reshard.py.html"><span class="ext">Python</span>reshard.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/streaming/lambdas/sqs_batcher/">src/streaming/lambdas/sqs_batcher/</a><ul><li><a href="../code/src/streaming/lambdas/sqs_batcher/handler.py.html"><span class="ext">Python</span>handler.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/streaming/">src/streaming/</a><ul><li><a href="../code/src/streaming/localstack.py.html"><span class="ext">Python</span>localstack.py</a></li><li><a href="../code/src/streaming/sample_events.py.html"><span class="ext">Python</span>sample_events.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#src/streaming/spark/">src/streaming/spark/</a><ul><li><a href="../code/src/streaming/spark/clickstream_windows.py.html"><span class="ext">Python</span>clickstream_windows.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#infrastructure/cloudformation/">infrastructure/cloudformation/</a><ul><li><a href="../code/infrastructure/cloudformation/05-streaming.yaml.html"><span class="ext">YAML</span>05-streaming.yaml</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/setup/">scripts/setup/</a><ul><li><a href="../code/scripts/setup/deploy-phase05.ps1.html"><span class="ext">PowerShell</span>deploy-phase05.ps1</a></li><li><a href="../code/scripts/setup/run-streaming-local.ps1.html"><span class="ext">PowerShell</span>run-streaming-local.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/teardown/">scripts/teardown/</a><ul><li><a href="../code/scripts/teardown/teardown-phase05.ps1.html"><span class="ext">PowerShell</span>teardown-phase05.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/utils/">scripts/utils/</a><ul><li><a href="../code/scripts/utils/Publish-LambdaZip.ps1.html"><span class="ext">PowerShell</span>Publish-LambdaZip.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/ingest/">scripts/ingest/</a><ul><li><a href="../code/scripts/ingest/send_order_events.py.html"><span class="ext">Python</span>send_order_events.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#tests/unit/">tests/unit/</a><ul><li><a href="../code/tests/unit/test_sqs_batcher.py.html"><span class="ext">Python</span>test_sqs_batcher.py</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#local/">local/</a><ul><li><a href="../code/local/docker-compose.yml.html"><span class="ext">YAML</span>docker-compose.yml</a></li><li><a href="../code/local/README.md.html"><span class="ext">Markdown</span>README.md</a></li></ul></div>
+  </section>
+  <article class="prose">
+<p><strong>Domain focus:</strong> Data Ingestion &amp; Transformation (34%)
+<strong>Time:</strong> 10–12 hours · <strong>Cost:</strong> under $1 of credits (SQS, Lambda and Pipes at this scale cost cents; Kinesis, Firehose and Kafka run locally)
+<strong>Prerequisites:</strong> Lab 4 done (the cart table and its stream), Docker Desktop running, <code>aws login</code> active</p>
+<h2 id="scenario">Scenario</h2>
+<p>RetailFlow's website emits a constant stream of clickstream events, and the order service publishes status changes as
+messages. Analysts want both in the lake within minutes, not the next morning:</p>
+<ul>
+<li><strong>Clickstream</strong> must keep per-session order, survive a traffic spike (resharding) and land in S3 compressed.</li>
+<li><strong>Order events</strong> arrive one at a time but should land as a few large files, not thousands of tiny ones, and a single bad
+message must never block the good ones.</li>
+<li><strong>Cart checkouts</strong> from DynamoDB need to reach a queue without writing a Lambda just to filter them.</li>
+</ul>
+<p>Kinesis Data Streams, Firehose, MSK and Managed Flink are blocked on the Free plan, so they run locally with the same APIs
+(LocalStack, Apache Kafka, Spark Structured Streaming). SQS, Lambda and EventBridge Pipes run on AWS.</p>
+<h2 id="architecture">Architecture</h2>
+<pre class="hl"><code>data/sample/clickstream ──producer.py──► Kinesis retailflow-clickstream (LocalStack, 2→4 shards)
+                                             ├── consumer.py (per-shard checkpoints, parents before children)
+                                             └── Firehose retailflow-clickstream-to-s3 ──► s3://retailflow-local-firehose/clickstream/ (GZIP)
+
+data/sample/clickstream ──kafka producer──► Kafka topic retailflow.clickstream (3 partitions) ──► consumer group (manual commits, lag)
+data/sample/clickstream ──Spark Structured Streaming──► 15-min windows, 30-min watermark ──► local/output/clickstream_windows
+
+send_order_events.py ──► SQS retailflow-order-events ──► Lambda retailflow-sqs-batcher ──► s3://&lt;raw&gt;/events/orders/dt=…/
+                                  └── 3 failed receives ──► SQS retailflow-order-events-dlq
+
+DynamoDB retailflow-carts ──Streams──► EventBridge Pipe (filter: OPEN→PAID, TTL REMOVE) ──► SQS retailflow-cart-events
+</code></pre>
+<h2 id="cost-rules">Cost rules</h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Cost</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LocalStack, Kafka, Spark</td>
+<td>free (Docker)</td>
+<td>Stop the containers when you finish (<a class="file-ref" href="../code/scripts/setup/run-streaming-local.ps1.html"><code>run-streaming-local.ps1 -Step down</code></a>).</td>
+</tr>
+<tr>
+<td>SQS, Lambda, EventBridge Pipes</td>
+<td>cents</td>
+<td>Fine to keep during the lab; delete with the teardown script after.</td>
+</tr>
+<tr>
+<td>Real Kinesis / Firehose / MSK</td>
+<td>blocked</td>
+<td>Never needed. The boto3 code is identical; only the endpoint differs.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="task-1--kinesis-producer-consumer-and-resharding-local">Task 1 — Kinesis producer, consumer and resharding (local)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/streaming/localstack.py.html"><code>src/streaming/localstack.py</code></a> builds boto3 clients pointed at LocalStack; no code change is needed to target real Kinesis.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/streaming/kinesis/producer.py.html"><code>src/streaming/kinesis/producer.py</code></a> sends events with <code>PutRecords</code> in batches of up to 500, using <strong><code>session_id</code> as the
+partition key</strong> so one session's events stay ordered on one shard. Failed records (throttling) are retried on their own,
+with exponential backoff, because <code>PutRecords</code> is not all-or-nothing.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/streaming/kinesis/consumer.py.html"><code>src/streaming/kinesis/consumer.py</code></a> reads every shard, <strong>parents before children</strong>, and checkpoints the last sequence
+number per shard to <code>local/output/kinesis-checkpoint.json</code>. The next run starts <code>AFTER_SEQUENCE_NUMBER</code>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/streaming/kinesis/reshard.py.html"><code>src/streaming/kinesis/reshard.py</code></a> calls <code>UpdateShardCount</code> (2 → 4) and prints the closed parents and open children.</li>
+</ul>
+<h2 id="task-2--firehose-delivery-to-s3-local">Task 2 — Firehose delivery to S3 (local)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/streaming/firehose/delivery.py.html"><code>src/streaming/firehose/delivery.py setup</code></a> creates a delivery stream with <strong>Kinesis as the source</strong>, buffering hints
+(60 s or 1 MB), GZIP compression and an error prefix.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <code>status</code> lists the delivered objects and counts records. Firehose concatenates records with no delimiter, which is why
+producers add a newline.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <code>put-direct</code> shows that a delivery stream with a Kinesis source rejects direct <code>PutRecordBatch</code> calls.</li>
+</ul>
+<h2 id="task-3--kafka-the-msk-substitute">Task 3 — Kafka (the MSK substitute)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/streaming/kafka/producer.py.html"><code>src/streaming/kafka/producer.py</code></a> creates a 3-partition topic and produces with <code>acks=all</code>, retries, <code>linger_ms</code> batching
+and gzip. Keys are <code>session_id</code>, so ordering per session holds within a partition.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/streaming/kafka/consumer.py.html"><code>src/streaming/kafka/consumer.py</code></a> joins a consumer group with <strong>auto-commit off</strong>, commits after processing and prints
+the lag per partition. Run two consumers in the same group to watch partitions rebalance.</li>
+</ul>
+<h2 id="task-4--windowed-aggregation-with-spark-structured-streaming-the-flink-substitute">Task 4 — Windowed aggregation with Spark Structured Streaming (the Flink substitute)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/src/streaming/spark/clickstream_windows.py.html"><code>src/streaming/spark/clickstream_windows.py</code></a> reads the clickstream folder as a stream, parses <code>event_ts</code>, applies a
+<strong>30-minute watermark</strong>, deduplicates on <code>event_id</code>, and counts events and distinct sessions per <strong>15-minute tumbling
+window</strong> and event type.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Output is written per micro-batch with <code>foreachBatch</code>; the query runs with <code>trigger(availableNow=True)</code> so it processes
+what exists and stops.</li>
+</ul>
+<h2 id="task-5--sqs--lambda-micro-batcher-with-a-dlq-aws">Task 5 — SQS → Lambda micro-batcher with a DLQ (AWS)</h2>
+<p><strong><a class="file-ref" href="../code/infrastructure/cloudformation/05-streaming.yaml.html"><code>infrastructure/cloudformation/05-streaming.yaml</code></a></strong> → stack <strong><code>retailflow-05-streaming</code></strong>, deployed by
+<strong><a class="file-ref" href="../code/scripts/setup/deploy-phase05.ps1.html"><code>scripts/setup/deploy-phase05.ps1</code></a></strong> (zips the handler and uploads it under a content hash, so code changes redeploy).</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Queue <code>retailflow-order-events</code>: visibility timeout 180 s (6× the Lambda timeout), SSE, redrive to
+<code>retailflow-order-events-dlq</code> after <strong>3 receives</strong>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Lambda <code>retailflow-sqs-batcher</code> (<a class="file-ref" href="../code/src/streaming/lambdas/sqs_batcher/handler.py.html"><code>src/streaming/lambdas/sqs_batcher/handler.py</code></a>): validates each message, writes all valid
+ones as <strong>one JSONL object per batch</strong> to <code>events/orders/dt=YYYY-MM-DD/&lt;first messageId&gt;.jsonl</code> (deterministic key, so a
+retried batch overwrites), and returns only the bad messages in <strong><code>batchItemFailures</code></strong>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Event source mapping: batch size 100, batching window 20 s, <code>ReportBatchItemFailures</code>, <strong>maximum concurrency 2</strong>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/tests/unit/test_sqs_batcher.py.html"><code>tests/unit/test_sqs_batcher.py</code></a> covers parsing, splitting good from bad, the object key and the handler with a fake S3.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/scripts/ingest/send_order_events.py.html"><code>scripts/ingest/send_order_events.py</code></a> sends 500 events plus a few poison messages to prove the DLQ path.</li>
+</ul>
+<h2 id="task-6--eventbridge-pipes-from-dynamodb-streams-aws">Task 6 — EventBridge Pipes from DynamoDB Streams (AWS)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Pipe <code>retailflow-cart-events-pipe</code>: source is the cart table's stream, target the <code>retailflow-cart-events</code> queue.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Filters</strong> pass only checkouts (<code>MODIFY</code> where the old status is <code>OPEN</code> and the new one <code>PAID</code>) and <strong>TTL expiries</strong>
+(<code>REMOVE</code> by the <code>dynamodb.amazonaws.com</code> service principal). Everything else is dropped before it costs anything.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Retries are capped at 3 with a DLQ.</li>
+</ul>
+<h2 id="how-to-run">How to run</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-streaming-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Step</span> <span class="n">up</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-streaming-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Step</span> <span class="n">kinesis</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-streaming-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Step</span> <span class="n">reshard</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-streaming-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Step</span> <span class="n">firehose</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-streaming-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Step</span> <span class="n">kafka</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-streaming-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Step</span> <span class="n">spark</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase05</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">scripts</span><span class="p">\</span><span class="n">ingest</span><span class="p">\</span><span class="n">send_order_events</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-count</span> <span class="n">500</span> <span class="p">-</span><span class="n">-poison</span> <span class="n">5</span>
+</code></pre>
+<h2 id="exam-notes">Exam notes</h2>
+<ol>
+<li>Kinesis shard limits (1 MB/s or 1,000 records/s in, 2 MB/s out), hot shards, partition key choice, resharding and why
+consumers must read parent shards first.</li>
+<li>Enhanced fan-out vs shared throughput; KCL checkpoints in DynamoDB; on-demand vs provisioned streams.</li>
+<li>Firehose buffering (size vs interval), format conversion to Parquet with a Glue schema, dynamic partitioning, error prefixes.</li>
+<li>MSK vs Kinesis: retention, ordering, consumer groups vs shards, MSK Serverless, MSK Connect.</li>
+<li>Managed Flink windows (tumbling, sliding, session), watermarks and late data; how Spark's watermark behaves the same way.</li>
+<li>SQS standard vs FIFO, visibility timeout, DLQ and redrive, Lambda partial batch responses, maximum concurrency.</li>
+<li>EventBridge Pipes: source → filter → enrichment → target, and when a Pipe replaces a &quot;glue&quot; Lambda.</li>
+</ol>
+<h2 id="cleanup">Cleanup</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">run-streaming-local</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Step</span> <span class="n">down</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">teardown</span><span class="p">\</span><span class="n">teardown-phase05</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+
+  </article>
+  <nav class="pager" aria-label="Previous and next lab"><a class="prev" href="lab-04.html"><small>Previous</small>Lab 4 · Databases &amp; ingestion</a><a class="next" href="lab-06.html"><small>Next</small>Lab 6 · Warehouse &amp; lakehouse</a></nav>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

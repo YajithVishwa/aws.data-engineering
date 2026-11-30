@@ -1,0 +1,419 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: RetailFlow Phase 8 - KMS, secure bucket, Lake Formation governance, PII detection, Access Analyzer
+
+Parameters:
+  Project:
+    Type: String
+    Default: retailflow
+  CuratedDatabase:
+    Type: String
+    Default: retailflow_curated
+  GoldDatabase:
+    Type: String
+    Default: retailflow_gold
+  KeyDeletionWindowDays:
+    Type: Number
+    Default: 7
+    MinValue: 7
+    MaxValue: 30
+
+Resources:
+  DataKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Description: !Sub '${Project} data lake customer managed key'
+      EnableKeyRotation: true
+      PendingWindowInDays: !Ref KeyDeletionWindowDays
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AccountAdmin
+            Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'
+            Action: kms:*
+            Resource: '*'
+          # The roles can use the key only through S3 (SSE-KMS), not by calling KMS directly.
+          - Sid: UseThroughS3Only
+            Effect: Allow
+            Principal:
+              AWS:
+                - !GetAtt AnalystRole.Arn
+                - !GetAtt PiiJobRole.Arn
+            Action:
+              - kms:Decrypt
+              - kms:Encrypt
+              - kms:GenerateDataKey*
+              - kms:DescribeKey
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:ViaService: !Sub 's3.${AWS::Region}.amazonaws.com'
+                kms:CallerAccount: !Ref AWS::AccountId
+
+  DataKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub 'alias/${Project}-data'
+      TargetKeyId: !Ref DataKey
+
+  SecureBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketName: !Sub '${Project}-${AWS::AccountId}-secure'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt DataKey.Arn
+            BucketKeyEnabled: true
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-noncurrent
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      Tags:
+        - Key: project
+          Value: !Ref Project
+        - Key: data-classification
+          Value: pii
+
+  SecureBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SecureBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt SecureBucket.Arn
+              - !Sub '${SecureBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+          # IfExists: uploads without an encryption header are allowed and get the bucket default (SSE-KMS).
+          - Sid: DenyNonKmsUploads
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${SecureBucket.Arn}/*'
+            Condition:
+              StringNotEqualsIfExists:
+                s3:x-amz-server-side-encryption: aws:kms
+          - Sid: DenyOtherKmsKeys
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${SecureBucket.Arn}/*'
+            Condition:
+              StringNotEqualsIfExists:
+                s3:x-amz-server-side-encryption-aws-kms-key-id: !GetAtt DataKey.Arn
+
+  AnalystRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-analyst-role'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: analyst-athena-lakeformation
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: AthenaWorkgroup
+                Effect: Allow
+                Action:
+                  - athena:StartQueryExecution
+                  - athena:StopQueryExecution
+                  - athena:GetQueryExecution
+                  - athena:GetQueryResults
+                  - athena:GetWorkGroup
+                  - athena:ListQueryExecutions
+                Resource: !Sub 'arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${Project}-wg'
+              - Sid: CatalogRead
+                Effect: Allow
+                Action:
+                  - glue:GetDatabase
+                  - glue:GetDatabases
+                  - glue:GetTable
+                  - glue:GetTables
+                  - glue:GetPartition
+                  - glue:GetPartitions
+                  - glue:BatchGetPartition
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${CuratedDatabase}'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${GoldDatabase}'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${CuratedDatabase}/*'
+                  - !Sub 'arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${GoldDatabase}/*'
+              - Sid: LakeFormationCredentials
+                Effect: Allow
+                Action: lakeformation:GetDataAccess
+                Resource: '*'
+              - Sid: ListQueryResults
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-athena-results'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-analytics'
+              - Sid: ReadWriteQueryResults
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-athena-results/*'
+              - Sid: ReadGoldObjects
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-analytics/gold/*'
+
+  PiiJobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Project}-glue-pii-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: glue.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSGlueServiceRole'
+      Policies:
+        - PolicyName: pii-least-privilege
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ListBuckets
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-curated'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-scripts'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-secure'
+              - Sid: ReadCuratedCustomersAndScripts
+                Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-curated/curated/customers/*'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-scripts/*'
+              - Sid: WriteSecure
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-secure/*'
+
+  PiiDetectJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Sub '${Project}-pii-detect'
+      Role: !GetAtt PiiJobRole.Arn
+      GlueVersion: '5.0'
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      Timeout: 20
+      MaxRetries: 0
+      Command:
+        Name: glueetl
+        PythonVersion: '3'
+        ScriptLocation: !Sub 's3://${Project}-${AWS::AccountId}-scripts/glue/jobs/pii_detect.py'
+      DefaultArguments:
+        '--job-bookmark-option': job-bookmark-disable
+        '--job-language': python
+        '--enable-metrics': 'true'
+        '--enable-continuous-cloudwatch-log': 'true'
+        '--CURATED_BUCKET': !Sub '${Project}-${AWS::AccountId}-curated'
+        '--SECURE_BUCKET': !Ref SecureBucket
+
+  # Registering the location lets Lake Formation hand out S3 credentials for tables stored under it.
+  CuratedLocation:
+    Type: AWS::LakeFormation::Resource
+    Properties:
+      ResourceArn: !Sub 'arn:${AWS::Partition}:s3:::${Project}-${AWS::AccountId}-curated'
+      UseServiceLinkedRole: true
+
+  SensitivityTag:
+    Type: AWS::LakeFormation::Tag
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      TagKey: sensitivity
+      TagValues:
+        - public
+        - internal
+        - pii
+
+  ProductsPublicTag:
+    Type: AWS::LakeFormation::TagAssociation
+    Properties:
+      Resource:
+        Table:
+          CatalogId: !Ref AWS::AccountId
+          DatabaseName: !Ref CuratedDatabase
+          Name: products
+      LFTags:
+        - CatalogId: !Ref AWS::AccountId
+          TagKey: !Ref SensitivityTag
+          TagValues:
+            - public
+
+  CustomersPiiColumnsTag:
+    Type: AWS::LakeFormation::TagAssociation
+    Properties:
+      Resource:
+        TableWithColumns:
+          CatalogId: !Ref AWS::AccountId
+          DatabaseName: !Ref CuratedDatabase
+          Name: customers
+          ColumnNames:
+            - first_name
+            - last_name
+            - email
+            - phone
+      LFTags:
+        - CatalogId: !Ref AWS::AccountId
+          TagKey: !Ref SensitivityTag
+          TagValues:
+            - pii
+
+  # Column-level security: the analyst sees every customer row but none of the PII columns.
+  CustomersNoPiiFilter:
+    Type: AWS::LakeFormation::DataCellsFilter
+    Properties:
+      TableCatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref CuratedDatabase
+      TableName: customers
+      Name: customers_no_pii
+      RowFilter:
+        AllRowsWildcard: {}
+      ColumnWildcard:
+        ExcludedColumnNames:
+          - first_name
+          - last_name
+          - email
+          - phone
+
+  AnalystDescribeCurated:
+    Type: AWS::LakeFormation::PrincipalPermissions
+    Properties:
+      Catalog: !Ref AWS::AccountId
+      Principal:
+        DataLakePrincipalIdentifier: !GetAtt AnalystRole.Arn
+      Resource:
+        Database:
+          CatalogId: !Ref AWS::AccountId
+          Name: !Ref CuratedDatabase
+      Permissions:
+        - DESCRIBE
+      PermissionsWithGrantOption: []
+
+  AnalystCustomersFiltered:
+    Type: AWS::LakeFormation::PrincipalPermissions
+    Properties:
+      Catalog: !Ref AWS::AccountId
+      Principal:
+        DataLakePrincipalIdentifier: !GetAtt AnalystRole.Arn
+      Resource:
+        DataCellsFilter:
+          TableCatalogId: !Ref AWS::AccountId
+          DatabaseName: !Ref CuratedDatabase
+          TableName: customers
+          Name: !Ref CustomersNoPiiFilter
+      Permissions:
+        - SELECT
+      PermissionsWithGrantOption: []
+
+  # Tag-based access: any table tagged sensitivity=public is readable, now and in the future.
+  AnalystPublicByTag:
+    Type: AWS::LakeFormation::PrincipalPermissions
+    DependsOn: ProductsPublicTag
+    Properties:
+      Catalog: !Ref AWS::AccountId
+      Principal:
+        DataLakePrincipalIdentifier: !GetAtt AnalystRole.Arn
+      Resource:
+        LFTagPolicy:
+          CatalogId: !Ref AWS::AccountId
+          ResourceType: TABLE
+          Expression:
+            - TagKey: !Ref SensitivityTag
+              TagValues:
+                - public
+      Permissions:
+        - SELECT
+        - DESCRIBE
+      PermissionsWithGrantOption: []
+
+  AnalystGold:
+    Type: AWS::LakeFormation::PrincipalPermissions
+    Properties:
+      Catalog: !Ref AWS::AccountId
+      Principal:
+        DataLakePrincipalIdentifier: !GetAtt AnalystRole.Arn
+      Resource:
+        Table:
+          CatalogId: !Ref AWS::AccountId
+          DatabaseName: !Ref GoldDatabase
+          TableWildcard: {}
+      Permissions:
+        - SELECT
+        - DESCRIBE
+      PermissionsWithGrantOption: []
+
+  # Finds resources shared outside the account. The ACCOUNT analyzer type is free.
+  AccountAnalyzer:
+    Type: AWS::AccessAnalyzer::Analyzer
+    Properties:
+      AnalyzerName: !Sub '${Project}-account-analyzer'
+      Type: ACCOUNT
+
+Outputs:
+  DataKeyArn:
+    Value: !GetAtt DataKey.Arn
+  DataKeyAlias:
+    Value: !Ref DataKeyAlias
+  SecureBucketName:
+    Value: !Ref SecureBucket
+  AnalystRoleArn:
+    Value: !GetAtt AnalystRole.Arn
+  PiiJobName:
+    Value: !Ref PiiDetectJob
+  CustomersFilterName:
+    Value: !Ref CustomersNoPiiFilter
+  AnalyzerArn:
+    Value: !GetAtt AccountAnalyzer.Arn

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README.md · RetailFlow code</title>
+<meta name="description" content="Source of labs/phase-01-s3-data-lake/README.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="labs/phase-01-s3-data-lake/README.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#labs/">labs</a><span>/</span><a href="../../index.html#labs/phase-01-s3-data-lake/">phase-01-s3-data-lake</a><span>/</span><b>README.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">118 lines</span>
+      <span class="used"><a class="chip" href="../../../labs/lab-01.html">Lab 1</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/labs/phase-01-s3-data-lake/README.md">View on GitHub</a>
+    </div>
+    <article class="prose"><p class="note">This is the lab brief. <a href="../../../labs/lab-01.html">Open the lab page</a></p><h1>Lab 1 — S3 Data Lake Foundation</h1>
+<p><strong>Domain focus:</strong> Data Store Management (26%) · Security (18%)
+<strong>Time:</strong> 4–6 hours · <strong>Cost:</strong> a few cents (S3 storage + requests from credits)</p>
+<h2 id="scenario">Scenario</h2>
+<p>RetailFlow's data team needs a landing zone for raw data and layers for cleaned and analytics-ready
+data. Security wants everything private, encrypted and auditable. Finance wants old raw data to
+move to cheaper storage automatically. Downstream pipelines (Phase 7) will start when files
+arrive, so bucket events must reach EventBridge.</p>
+<h2 id="before-you-start">Before you start</h2>
+<pre class="hl"><code><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">data</span><span class="p">\</span><span class="n">generator</span><span class="p">\</span><span class="n">generate_data</span><span class="p">.</span><span class="n">py</span>
+</code></pre>
+<p>This creates ~42 MB of sample data in <code>data/sample/</code> (already done once for you; rerun any time,
+it's deterministic). Read <code>data/sample/_manifest.json</code> to see what's in it.</p>
+<hr />
+<h2 id="task-1--data-lake-buckets-as-code">Task 1 — Data lake buckets as code</h2>
+<p>Create <strong><a class="file-ref" href="../../infrastructure/cloudformation/01-data-lake.yaml.html"><code>infrastructure/cloudformation/01-data-lake.yaml</code></a></strong> and deploy it as stack
+<strong><code>retailflow-01-data-lake</code></strong> in <code>ap-southeast-2</code>.</p>
+<p>It must create 5 buckets, named exactly as in <code>config/project.env</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Bucket</th>
+<th>Layer tag</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>retailflow-&lt;acct&gt;-raw</code></td>
+<td><code>bronze</code></td>
+<td>As-received data, immutable</td>
+</tr>
+<tr>
+<td><code>retailflow-&lt;acct&gt;-curated</code></td>
+<td><code>silver</code></td>
+<td>Cleaned Parquet (Phase 3)</td>
+</tr>
+<tr>
+<td><code>retailflow-&lt;acct&gt;-analytics</code></td>
+<td><code>gold</code></td>
+<td>Aggregates / star schema (Phase 6)</td>
+</tr>
+<tr>
+<td><code>retailflow-&lt;acct&gt;-athena-results</code></td>
+<td><code>ops</code></td>
+<td>Athena query results (Phase 2)</td>
+</tr>
+<tr>
+<td><code>retailflow-&lt;acct&gt;-scripts</code></td>
+<td><code>ops</code></td>
+<td>Glue scripts, Lambda code, DQ rules</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Requirements for every bucket</strong></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> All four Block Public Access settings on</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Default encryption SSE-S3 (you switch to SSE-KMS in Phase 8)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Bucket policy that <strong>denies</strong> any request not using TLS</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Object ownership: bucket owner enforced (ACLs disabled)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Tags <code>project=retailflow</code> and <code>layer=&lt;bronze|silver|gold|ops&gt;</code></li>
+</ul>
+<p><strong>Extra requirements for the raw bucket</strong></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Versioning enabled</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Lifecycle: current versions → <code>STANDARD_IA</code> after 30 days → <code>GLACIER</code> (Flexible Retrieval) after 90 days</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Lifecycle: noncurrent versions expire after 30 days</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Lifecycle: abort incomplete multipart uploads after 7 days</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Server access logging → the existing logs bucket <code>retailflow-&lt;acct&gt;-logs</code>, prefix <code>s3-access/raw/</code>
+<em>(hint: the logs bucket's policy, in <a class="file-ref" href="../../infrastructure/cloudformation/00-audit-trail.yaml.html"><code>00-audit-trail.yaml</code></a>, must allow the S3 logging service principal — you'll need to update it)</em></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Event notifications sent to <strong>Amazon EventBridge</strong></li>
+</ul>
+<p><strong>Extra for athena-results:</strong> lifecycle expiring objects after 7 days.</p>
+<p><strong>Also</strong></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Template parameters/outputs: export each bucket name as an output</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> A deploy script <a class="file-ref" href="../../scripts/setup/deploy-phase01.ps1.html"><code>scripts/setup/deploy-phase01.ps1</code></a> (look at <a class="file-ref" href="../../scripts/setup/deploy-phase00.ps1.html"><code>deploy-phase00.ps1</code></a> for the pattern)</li>
+</ul>
+<h2 id="task-2--partitioned-batch-upload">Task 2 — Partitioned batch upload</h2>
+<p>Write <strong><a class="file-ref" href="../../src/ingestion/batch_upload/upload.py.html"><code>src/ingestion/batch_upload/upload.py</code></a></strong> that uploads <strong>every data file</strong> in <code>data/sample/</code>
+into the raw bucket: 92 files in total (1 customers, 1 products, 30 orders, 30 order_items,
+30 clickstream). Don't upload <code>_manifest.json</code>. The table shows <strong>one example per dataset</strong>, and
+every other date follows the same pattern:</p>
+<table>
+<thead>
+<tr>
+<th>Local file</th>
+<th>S3 key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>customers/customers.csv</code></td>
+<td><code>customers/ingest_date=&lt;today&gt;/customers.csv</code></td>
+</tr>
+<tr>
+<td><code>products/products.csv</code></td>
+<td><code>products/ingest_date=&lt;today&gt;/products.csv</code></td>
+</tr>
+<tr>
+<td><code>orders/orders_2026-11-20.csv</code></td>
+<td><code>orders/order_date=2026-11-20/orders_2026-11-20.csv</code></td>
+</tr>
+<tr>
+<td><code>order_items/order_items_2026-11-20.csv</code></td>
+<td><code>order_items/order_date=2026-11-20/order_items_2026-11-20.csv</code></td>
+</tr>
+<tr>
+<td><code>clickstream/clickstream_2026-11-20.jsonl</code></td>
+<td><code>clickstream/year=2026/month=11/day=20/clickstream_2026-11-20.jsonl</code></td>
+</tr>
+</tbody>
+</table>
+<p>Requirements:</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Bucket name and region come from <code>config/project.env</code> (no hard-coded account ID / bucket)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Uses <code>boto3</code> with a <code>TransferConfig</code> (multipart threshold + concurrency set explicitly)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Sets a sensible <code>ContentType</code> (<code>text/csv</code>, <code>application/x-ndjson</code> or <code>application/json</code>)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Idempotent:</strong> running it twice does not re-upload unchanged files (hint: compare size and/or MD5/ETag, or a checksum you store as object metadata)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <code>--dry-run</code> flag that prints what would be uploaded</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Prints a summary: files uploaded / skipped / bytes</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Handles errors per file (one failure doesn't stop the rest) and exits non-zero if any failed</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> At least 2 pytest tests in <a class="file-ref" href="../../tests/unit/test_upload.py.html"><code>tests/unit/test_upload.py</code></a> for your key-mapping logic (no AWS calls needed)</li>
+</ul>
+<h2 id="task-3--versioning-experiment">Task 3 — Versioning experiment</h2>
+<p>Using the CLI or a script, on the raw bucket:</p>
+<ol>
+<li>Upload <code>products.csv</code> to <code>experiments/products.csv</code>, change one line locally, upload again.</li>
+<li>Delete <code>experiments/products.csv</code>.</li>
+<li>Restore it (the version before the change) without re-uploading from disk.</li>
+</ol>
+<p>Record the exact commands and what you observed (version IDs, the delete marker) in
+<strong><a class="file-ref" href="../../docs/service-notes/s3-versioning-lab.md.html"><code>docs/service-notes/s3-versioning-lab.md</code></a></strong>. Leave the restored object in place.</p>
+<h2 id="task-4--exam-notes">Task 4 — Exam notes</h2>
+<p>Create <strong><a class="file-ref" href="../../docs/service-notes/s3.md.html"><code>docs/service-notes/s3.md</code></a></strong> answering in your own words (short answers + tables are fine):</p>
+<ol>
+<li>Compare S3 Standard, Intelligent-Tiering, Standard-IA, One Zone-IA, Glacier Instant Retrieval, Glacier Flexible Retrieval, Glacier Deep Archive: retrieval time, minimum storage duration, minimum object size charge, best use.</li>
+<li>What is S3's consistency model today?</li>
+<li>Request rate limits per prefix, and how partitioning your keys affects throughput.</li>
+<li>Why Hive-style <code>key=value</code> partitions? What breaks if you use <code>2026/11/20/</code> instead?</li>
+<li>Compare CSV, JSON, Avro, Parquet, ORC (row vs columnar, schema, splittable, compression, best use).</li>
+<li>The &quot;small files problem&quot;: what is it, why does it hurt Athena/Spark, and how do you fix it?</li>
+<li>SSE-S3 vs SSE-KMS vs SSE-C vs client-side encryption. What extra does SSE-KMS give you? What is an S3 Bucket Key?</li>
+<li>When would you use S3 Object Lock, Cross-Region Replication and S3 Event Notifications vs EventBridge?</li>
+<li>What does your lifecycle rule cost-save, and what's the catch with moving small objects to IA/Glacier?</li>
+</ol>
+<hr />
+<h2 id="self-check">Self-check</h2>
+<p>Check every task's result yourself (console, AWS CLI or Athena), then run:</p>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">utils</span><span class="p">\</span><span class="n">check-costs</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<h2 id="useful-references">Useful references</h2>
+<ul>
+<li>CloudFormation <code>AWS::S3::Bucket</code> and <code>AWS::S3::BucketPolicy</code> resource reference</li>
+<li>boto3 <code>S3.Client.upload_file</code>, <code>boto3.s3.transfer.TransferConfig</code></li>
+<li>S3 User Guide: storage classes, lifecycle, server access logging, EventBridge integration</li>
+</ul>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1">  1</a></span>
+<span class="normal"><a href="#L-2">  2</a></span>
+<span class="normal"><a href="#L-3">  3</a></span>
+<span class="normal"><a href="#L-4">  4</a></span>
+<span class="normal"><a href="#L-5">  5</a></span>
+<span class="normal"><a href="#L-6">  6</a></span>
+<span class="normal"><a href="#L-7">  7</a></span>
+<span class="normal"><a href="#L-8">  8</a></span>
+<span class="normal"><a href="#L-9">  9</a></span>
+<span class="normal"><a href="#L-10"> 10</a></span>
+<span class="normal"><a href="#L-11"> 11</a></span>
+<span class="normal"><a href="#L-12"> 12</a></span>
+<span class="normal"><a href="#L-13"> 13</a></span>
+<span class="normal"><a href="#L-14"> 14</a></span>
+<span class="normal"><a href="#L-15"> 15</a></span>
+<span class="normal"><a href="#L-16"> 16</a></span>
+<span class="normal"><a href="#L-17"> 17</a></span>
+<span class="normal"><a href="#L-18"> 18</a></span>
+<span class="normal"><a href="#L-19"> 19</a></span>
+<span class="normal"><a href="#L-20"> 20</a></span>
+<span class="normal"><a href="#L-21"> 21</a></span>
+<span class="normal"><a href="#L-22"> 22</a></span>
+<span class="normal"><a href="#L-23"> 23</a></span>
+<span class="normal"><a href="#L-24"> 24</a></span>
+<span class="normal"><a href="#L-25"> 25</a></span>
+<span class="normal"><a href="#L-26"> 26</a></span>
+<span class="normal"><a href="#L-27"> 27</a></span>
+<span class="normal"><a href="#L-28"> 28</a></span>
+<span class="normal"><a href="#L-29"> 29</a></span>
+<span class="normal"><a href="#L-30"> 30</a></span>
+<span class="normal"><a href="#L-31"> 31</a></span>
+<span class="normal"><a href="#L-32"> 32</a></span>
+<span class="normal"><a href="#L-33"> 33</a></span>
+<span class="normal"><a href="#L-34"> 34</a></span>
+<span class="normal"><a href="#L-35"> 35</a></span>
+<span class="normal"><a href="#L-36"> 36</a></span>
+<span class="normal"><a href="#L-37"> 37</a></span>
+<span class="normal"><a href="#L-38"> 38</a></span>
+<span class="normal"><a href="#L-39"> 39</a></span>
+<span class="normal"><a href="#L-40"> 40</a></span>
+<span class="normal"><a href="#L-41"> 41</a></span>
+<span class="normal"><a href="#L-42"> 42</a></span>
+<span class="normal"><a href="#L-43"> 43</a></span>
+<span class="normal"><a href="#L-44"> 44</a></span>
+<span class="normal"><a href="#L-45"> 45</a></span>
+<span class="normal"><a href="#L-46"> 46</a></span>
+<span class="normal"><a href="#L-47"> 47</a></span>
+<span class="normal"><a href="#L-48"> 48</a></span>
+<span class="normal"><a href="#L-49"> 49</a></span>
+<span class="normal"><a href="#L-50"> 50</a></span>
+<span class="normal"><a href="#L-51"> 51</a></span>
+<span class="normal"><a href="#L-52"> 52</a></span>
+<span class="normal"><a href="#L-53"> 53</a></span>
+<span class="normal"><a href="#L-54"> 54</a></span>
+<span class="normal"><a href="#L-55"> 55</a></span>
+<span class="normal"><a href="#L-56"> 56</a></span>
+<span class="normal"><a href="#L-57"> 57</a></span>
+<span class="normal"><a href="#L-58"> 58</a></span>
+<span class="normal"><a href="#L-59"> 59</a></span>
+<span class="normal"><a href="#L-60"> 60</a></span>
+<span class="normal"><a href="#L-61"> 61</a></span>
+<span class="normal"><a href="#L-62"> 62</a></span>
+<span class="normal"><a href="#L-63"> 63</a></span>
+<span class="normal"><a href="#L-64"> 64</a></span>
+<span class="normal"><a href="#L-65"> 65</a></span>
+<span class="normal"><a href="#L-66"> 66</a></span>
+<span class="normal"><a href="#L-67"> 67</a></span>
+<span class="normal"><a href="#L-68"> 68</a></span>
+<span class="normal"><a href="#L-69"> 69</a></span>
+<span class="normal"><a href="#L-70"> 70</a></span>
+<span class="normal"><a href="#L-71"> 71</a></span>
+<span class="normal"><a href="#L-72"> 72</a></span>
+<span class="normal"><a href="#L-73"> 73</a></span>
+<span class="normal"><a href="#L-74"> 74</a></span>
+<span class="normal"><a href="#L-75"> 75</a></span>
+<span class="normal"><a href="#L-76"> 76</a></span>
+<span class="normal"><a href="#L-77"> 77</a></span>
+<span class="normal"><a href="#L-78"> 78</a></span>
+<span class="normal"><a href="#L-79"> 79</a></span>
+<span class="normal"><a href="#L-80"> 80</a></span>
+<span class="normal"><a href="#L-81"> 81</a></span>
+<span class="normal"><a href="#L-82"> 82</a></span>
+<span class="normal"><a href="#L-83"> 83</a></span>
+<span class="normal"><a href="#L-84"> 84</a></span>
+<span class="normal"><a href="#L-85"> 85</a></span>
+<span class="normal"><a href="#L-86"> 86</a></span>
+<span class="normal"><a href="#L-87"> 87</a></span>
+<span class="normal"><a href="#L-88"> 88</a></span>
+<span class="normal"><a href="#L-89"> 89</a></span>
+<span class="normal"><a href="#L-90"> 90</a></span>
+<span class="normal"><a href="#L-91"> 91</a></span>
+<span class="normal"><a href="#L-92"> 92</a></span>
+<span class="normal"><a href="#L-93"> 93</a></span>
+<span class="normal"><a href="#L-94"> 94</a></span>
+<span class="normal"><a href="#L-95"> 95</a></span>
+<span class="normal"><a href="#L-96"> 96</a></span>
+<span class="normal"><a href="#L-97"> 97</a></span>
+<span class="normal"><a href="#L-98"> 98</a></span>
+<span class="normal"><a href="#L-99"> 99</a></span>
+<span class="normal"><a href="#L-100">100</a></span>
+<span class="normal"><a href="#L-101">101</a></span>
+<span class="normal"><a href="#L-102">102</a></span>
+<span class="normal"><a href="#L-103">103</a></span>
+<span class="normal"><a href="#L-104">104</a></span>
+<span class="normal"><a href="#L-105">105</a></span>
+<span class="normal"><a href="#L-106">106</a></span>
+<span class="normal"><a href="#L-107">107</a></span>
+<span class="normal"><a href="#L-108">108</a></span>
+<span class="normal"><a href="#L-109">109</a></span>
+<span class="normal"><a href="#L-110">110</a></span>
+<span class="normal"><a href="#L-111">111</a></span>
+<span class="normal"><a href="#L-112">112</a></span>
+<span class="normal"><a href="#L-113">113</a></span>
+<span class="normal"><a href="#L-114">114</a></span>
+<span class="normal"><a href="#L-115">115</a></span>
+<span class="normal"><a href="#L-116">116</a></span>
+<span class="normal"><a href="#L-117">117</a></span>
+<span class="normal"><a href="#L-118">118</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Lab 1 — S3 Data Lake Foundation</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="gs">**Domain focus:**</span> Data Store Management (26%) · Security (18%)
+<a id="L-4" name="L-4"></a><span class="gs">**Time:**</span> 4–6 hours · <span class="gs">**Cost:**</span> a few cents (S3 storage + requests from credits)
+<a id="L-5" name="L-5"></a>
+<a id="L-6" name="L-6"></a><span class="gu">## Scenario</span>
+<a id="L-7" name="L-7"></a>RetailFlow's data team needs a landing zone for raw data and layers for cleaned and analytics-ready
+<a id="L-8" name="L-8"></a>data. Security wants everything private, encrypted and auditable. Finance wants old raw data to
+<a id="L-9" name="L-9"></a>move to cheaper storage automatically. Downstream pipelines (Phase 7) will start when files
+<a id="L-10" name="L-10"></a>arrive, so bucket events must reach EventBridge.
+<a id="L-11" name="L-11"></a>
+<a id="L-12" name="L-12"></a><span class="gu">## Before you start</span>
+<a id="L-13" name="L-13"></a><span class="sb">```powershell</span>
+<a id="L-14" name="L-14"></a><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">data</span><span class="p">\</span><span class="n">generator</span><span class="p">\</span><span class="n">generate_data</span><span class="p">.</span><span class="n">py</span>
+<a id="L-15" name="L-15"></a><span class="sb">```</span>
+<a id="L-16" name="L-16"></a>This creates ~42 MB of sample data in <span class="sb">`data/sample/`</span> (already done once for you; rerun any time,
+<a id="L-17" name="L-17"></a>it's deterministic). Read <span class="sb">`data/sample/_manifest.json`</span> to see what's in it.
+<a id="L-18" name="L-18"></a>
+<a id="L-19" name="L-19"></a>---
+<a id="L-20" name="L-20"></a>
+<a id="L-21" name="L-21"></a><span class="gu">## Task 1 — Data lake buckets as code</span>
+<a id="L-22" name="L-22"></a>
+<a id="L-23" name="L-23"></a>Create <span class="gs">**`infrastructure/cloudformation/01-data-lake.yaml`**</span> and deploy it as stack
+<a id="L-24" name="L-24"></a><span class="gs">**`retailflow-01-data-lake`**</span> in <span class="sb">`ap-southeast-2`</span>.
+<a id="L-25" name="L-25"></a>
+<a id="L-26" name="L-26"></a>It must create 5 buckets, named exactly as in <span class="sb">`config/project.env`</span>:
+<a id="L-27" name="L-27"></a>
+<a id="L-28" name="L-28"></a>| Bucket | Layer tag | Purpose |
+<a id="L-29" name="L-29"></a>|---|---|---|
+<a id="L-30" name="L-30"></a>| <span class="sb">`retailflow-&lt;acct&gt;-raw`</span> | <span class="sb">`bronze`</span> | As-received data, immutable |
+<a id="L-31" name="L-31"></a>| <span class="sb">`retailflow-&lt;acct&gt;-curated`</span> | <span class="sb">`silver`</span> | Cleaned Parquet (Phase 3) |
+<a id="L-32" name="L-32"></a>| <span class="sb">`retailflow-&lt;acct&gt;-analytics`</span> | <span class="sb">`gold`</span> | Aggregates / star schema (Phase 6) |
+<a id="L-33" name="L-33"></a>| <span class="sb">`retailflow-&lt;acct&gt;-athena-results`</span> | <span class="sb">`ops`</span> | Athena query results (Phase 2) |
+<a id="L-34" name="L-34"></a>| <span class="sb">`retailflow-&lt;acct&gt;-scripts`</span> | <span class="sb">`ops`</span> | Glue scripts, Lambda code, DQ rules |
+<a id="L-35" name="L-35"></a>
+<a id="L-36" name="L-36"></a><span class="gs">**Requirements for every bucket**</span>
+<a id="L-37" name="L-37"></a><span class="k">- [ ]</span> All four Block Public Access settings on
+<a id="L-38" name="L-38"></a><span class="k">- [ ]</span> Default encryption SSE-S3 (you switch to SSE-KMS in Phase 8)
+<a id="L-39" name="L-39"></a><span class="k">- [ ]</span> Bucket policy that <span class="gs">**denies**</span> any request not using TLS
+<a id="L-40" name="L-40"></a><span class="k">- [ ]</span> Object ownership: bucket owner enforced (ACLs disabled)
+<a id="L-41" name="L-41"></a><span class="k">- [ ]</span> Tags <span class="sb">`project=retailflow`</span> and <span class="sb">`layer=&lt;bronze|silver|gold|ops&gt;`</span>
+<a id="L-42" name="L-42"></a>
+<a id="L-43" name="L-43"></a><span class="gs">**Extra requirements for the raw bucket**</span>
+<a id="L-44" name="L-44"></a><span class="k">- [ ]</span> Versioning enabled
+<a id="L-45" name="L-45"></a><span class="k">- [ ]</span> Lifecycle: current versions → <span class="sb">`STANDARD_IA`</span> after 30 days → <span class="sb">`GLACIER`</span> (Flexible Retrieval) after 90 days
+<a id="L-46" name="L-46"></a><span class="k">- [ ]</span> Lifecycle: noncurrent versions expire after 30 days
+<a id="L-47" name="L-47"></a><span class="k">- [ ]</span> Lifecycle: abort incomplete multipart uploads after 7 days
+<a id="L-48" name="L-48"></a><span class="k">- [ ]</span> Server access logging → the existing logs bucket <span class="sb">`retailflow-&lt;acct&gt;-logs`</span>, prefix <span class="sb">`s3-access/raw/`</span>
+<a id="L-49" name="L-49"></a>  <span class="ge">*(hint: the logs bucket's policy, in `00-audit-trail.yaml`, must allow the S3 logging service principal — you'll need to update it)*</span>
+<a id="L-50" name="L-50"></a><span class="k">- [ ]</span> Event notifications sent to <span class="gs">**Amazon EventBridge**</span>
+<a id="L-51" name="L-51"></a>
+<a id="L-52" name="L-52"></a><span class="gs">**Extra for athena-results:**</span> lifecycle expiring objects after 7 days.
+<a id="L-53" name="L-53"></a>
+<a id="L-54" name="L-54"></a><span class="gs">**Also**</span>
+<a id="L-55" name="L-55"></a><span class="k">- [ ]</span> Template parameters/outputs: export each bucket name as an output
+<a id="L-56" name="L-56"></a><span class="k">- [ ]</span> A deploy script <span class="sb">`scripts/setup/deploy-phase01.ps1`</span> (look at <span class="sb">`deploy-phase00.ps1`</span> for the pattern)
+<a id="L-57" name="L-57"></a>
+<a id="L-58" name="L-58"></a><span class="gu">## Task 2 — Partitioned batch upload</span>
+<a id="L-59" name="L-59"></a>
+<a id="L-60" name="L-60"></a>Write <span class="gs">**`src/ingestion/batch_upload/upload.py`**</span> that uploads <span class="gs">**every data file**</span> in <span class="sb">`data/sample/`</span>
+<a id="L-61" name="L-61"></a>into the raw bucket: 92 files in total (1 customers, 1 products, 30 orders, 30 order_items,
+<a id="L-62" name="L-62"></a>30 clickstream). Don't upload <span class="sb">`_manifest.json`</span>. The table shows <span class="gs">**one example per dataset**</span>, and
+<a id="L-63" name="L-63"></a>every other date follows the same pattern:
+<a id="L-64" name="L-64"></a>
+<a id="L-65" name="L-65"></a>| Local file | S3 key |
+<a id="L-66" name="L-66"></a>|---|---|
+<a id="L-67" name="L-67"></a>| <span class="sb">`customers/customers.csv`</span> | <span class="sb">`customers/ingest_date=&lt;today&gt;/customers.csv`</span> |
+<a id="L-68" name="L-68"></a>| <span class="sb">`products/products.csv`</span> | <span class="sb">`products/ingest_date=&lt;today&gt;/products.csv`</span> |
+<a id="L-69" name="L-69"></a>| <span class="sb">`orders/orders_2026-11-20.csv`</span> | <span class="sb">`orders/order_date=2026-11-20/orders_2026-11-20.csv`</span> |
+<a id="L-70" name="L-70"></a>| <span class="sb">`order_items/order_items_2026-11-20.csv`</span> | <span class="sb">`order_items/order_date=2026-11-20/order_items_2026-11-20.csv`</span> |
+<a id="L-71" name="L-71"></a>| <span class="sb">`clickstream/clickstream_2026-11-20.jsonl`</span> | <span class="sb">`clickstream/year=2026/month=11/day=20/clickstream_2026-11-20.jsonl`</span> |
+<a id="L-72" name="L-72"></a>
+<a id="L-73" name="L-73"></a>Requirements:
+<a id="L-74" name="L-74"></a><span class="k">- [ ]</span> Bucket name and region come from <span class="sb">`config/project.env`</span> (no hard-coded account ID / bucket)
+<a id="L-75" name="L-75"></a><span class="k">- [ ]</span> Uses <span class="sb">`boto3`</span> with a <span class="sb">`TransferConfig`</span> (multipart threshold + concurrency set explicitly)
+<a id="L-76" name="L-76"></a><span class="k">- [ ]</span> Sets a sensible <span class="sb">`ContentType`</span> (<span class="sb">`text/csv`</span>, <span class="sb">`application/x-ndjson`</span> or <span class="sb">`application/json`</span>)
+<a id="L-77" name="L-77"></a><span class="k">- [ ]</span> <span class="gs">**Idempotent:**</span> running it twice does not re-upload unchanged files (hint: compare size and/or MD5/ETag, or a checksum you store as object metadata)
+<a id="L-78" name="L-78"></a><span class="k">- [ ]</span> <span class="sb">`--dry-run`</span> flag that prints what would be uploaded
+<a id="L-79" name="L-79"></a><span class="k">- [ ]</span> Prints a summary: files uploaded / skipped / bytes
+<a id="L-80" name="L-80"></a><span class="k">- [ ]</span> Handles errors per file (one failure doesn't stop the rest) and exits non-zero if any failed
+<a id="L-81" name="L-81"></a><span class="k">- [ ]</span> At least 2 pytest tests in <span class="sb">`tests/unit/test_upload.py`</span> for your key-mapping logic (no AWS calls needed)
+<a id="L-82" name="L-82"></a>
+<a id="L-83" name="L-83"></a><span class="gu">## Task 3 — Versioning experiment</span>
+<a id="L-84" name="L-84"></a>
+<a id="L-85" name="L-85"></a>Using the CLI or a script, on the raw bucket:
+<a id="L-86" name="L-86"></a><span class="k">1.</span> Upload <span class="sb">`products.csv`</span> to <span class="sb">`experiments/products.csv`</span>, change one line locally, upload again.
+<a id="L-87" name="L-87"></a><span class="k">2.</span> Delete <span class="sb">`experiments/products.csv`</span>.
+<a id="L-88" name="L-88"></a><span class="k">3.</span> Restore it (the version before the change) without re-uploading from disk.
+<a id="L-89" name="L-89"></a>
+<a id="L-90" name="L-90"></a>Record the exact commands and what you observed (version IDs, the delete marker) in
+<a id="L-91" name="L-91"></a><span class="gs">**`docs/service-notes/s3-versioning-lab.md`**</span>. Leave the restored object in place.
+<a id="L-92" name="L-92"></a>
+<a id="L-93" name="L-93"></a><span class="gu">## Task 4 — Exam notes</span>
+<a id="L-94" name="L-94"></a>
+<a id="L-95" name="L-95"></a>Create <span class="gs">**`docs/service-notes/s3.md`**</span> answering in your own words (short answers + tables are fine):
+<a id="L-96" name="L-96"></a>
+<a id="L-97" name="L-97"></a><span class="k">1.</span> Compare S3 Standard, Intelligent-Tiering, Standard-IA, One Zone-IA, Glacier Instant Retrieval, Glacier Flexible Retrieval, Glacier Deep Archive: retrieval time, minimum storage duration, minimum object size charge, best use.
+<a id="L-98" name="L-98"></a><span class="k">2.</span> What is S3's consistency model today?
+<a id="L-99" name="L-99"></a><span class="k">3.</span> Request rate limits per prefix, and how partitioning your keys affects throughput.
+<a id="L-100" name="L-100"></a><span class="k">4.</span> Why Hive-style <span class="sb">`key=value`</span> partitions? What breaks if you use <span class="sb">`2026/11/20/`</span> instead?
+<a id="L-101" name="L-101"></a><span class="k">5.</span> Compare CSV, JSON, Avro, Parquet, ORC (row vs columnar, schema, splittable, compression, best use).
+<a id="L-102" name="L-102"></a><span class="k">6.</span> The "small files problem": what is it, why does it hurt Athena/Spark, and how do you fix it?
+<a id="L-103" name="L-103"></a><span class="k">7.</span> SSE-S3 vs SSE-KMS vs SSE-C vs client-side encryption. What extra does SSE-KMS give you? What is an S3 Bucket Key?
+<a id="L-104" name="L-104"></a><span class="k">8.</span> When would you use S3 Object Lock, Cross-Region Replication and S3 Event Notifications vs EventBridge?
+<a id="L-105" name="L-105"></a><span class="k">9.</span> What does your lifecycle rule cost-save, and what's the catch with moving small objects to IA/Glacier?
+<a id="L-106" name="L-106"></a>
+<a id="L-107" name="L-107"></a>---
+<a id="L-108" name="L-108"></a>
+<a id="L-109" name="L-109"></a><span class="gu">## Self-check</span>
+<a id="L-110" name="L-110"></a>Check every task's result yourself (console, AWS CLI or Athena), then run:
+<a id="L-111" name="L-111"></a><span class="sb">```powershell</span>
+<a id="L-112" name="L-112"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">utils</span><span class="p">\</span><span class="n">check-costs</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-113" name="L-113"></a><span class="sb">```</span>
+<a id="L-114" name="L-114"></a>
+<a id="L-115" name="L-115"></a><span class="gu">## Useful references</span>
+<a id="L-116" name="L-116"></a><span class="k">-</span><span class="w"> </span>CloudFormation <span class="sb">`AWS::S3::Bucket`</span> and <span class="sb">`AWS::S3::BucketPolicy`</span> resource reference
+<a id="L-117" name="L-117"></a><span class="k">-</span><span class="w"> </span>boto3 <span class="sb">`S3.Client.upload_file`</span>, <span class="sb">`boto3.s3.transfer.TransferConfig`</span>
+<a id="L-118" name="L-118"></a><span class="k">-</span><span class="w"> </span>S3 User Guide: storage classes, lifecycle, server access logging, EventBridge integration
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>

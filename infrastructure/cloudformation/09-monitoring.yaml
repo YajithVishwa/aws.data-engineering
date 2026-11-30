@@ -1,0 +1,272 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: RetailFlow Phase 9 - EventBridge failure routing, CloudWatch alarms and dashboard
+
+Parameters:
+  Project:
+    Type: String
+    Default: retailflow
+  QueueAgeThresholdSeconds:
+    Type: Number
+    Default: 600
+
+Resources:
+  GlueJobFailedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub '${Project}-glue-job-failed'
+      Description: Glue job runs that failed, timed out or errored
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.glue
+        detail-type:
+          - Glue Job State Change
+        detail:
+          state:
+            - FAILED
+            - TIMEOUT
+            - ERROR
+          jobName:
+            - prefix: !Sub '${Project}-'
+      Targets:
+        - Id: alerts
+          Arn: !ImportValue retailflow-alerts-topic-arn
+          InputTransformer:
+            InputPathsMap:
+              job: $.detail.jobName
+              state: $.detail.state
+              run: $.detail.jobRunId
+              message: $.detail.message
+            InputTemplate: |
+              "Glue job <job> is <state>. Run <run>. <message>"
+
+  DataQualityLowScoreRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub '${Project}-dq-low-score'
+      Description: Glue Data Quality evaluations that scored below the threshold
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.glue-dataquality
+        detail-type:
+          - Data Quality Evaluation Results Available
+        detail:
+          # Numeric matching: fire only when the score is below 0.8 (the pipeline's quality gate).
+          score:
+            - numeric:
+                - '<'
+                - 0.8
+      Targets:
+        - Id: alerts
+          Arn: !ImportValue retailflow-alerts-topic-arn
+          InputTransformer:
+            InputPathsMap:
+              ruleset: $.detail.rulesetNames
+              score: $.detail.score
+              run: $.detail.resultId
+            InputTemplate: |
+              "Data quality score <score> for ruleset <ruleset> is below threshold. Result <run>."
+
+  PipelineFailedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub '${Project}-pipeline-failed'
+      Description: Step Functions pipeline executions that did not succeed
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.states
+        detail-type:
+          - Step Functions Execution Status Change
+        detail:
+          status:
+            - FAILED
+            - TIMED_OUT
+            - ABORTED
+          stateMachineArn:
+            - !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${Project}-pipeline'
+      Targets:
+        - Id: alerts
+          Arn: !ImportValue retailflow-alerts-topic-arn
+          InputTransformer:
+            InputPathsMap:
+              execution: $.detail.name
+              status: $.detail.status
+            InputTemplate: |
+              "Pipeline execution <execution> ended with status <status>."
+
+  BatcherErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Project}-sqs-batcher-errors'
+      AlarmDescription: SQS batcher Lambda raised errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Sub '${Project}-sqs-batcher'
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !ImportValue retailflow-alerts-topic-arn
+
+  OrderQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Project}-order-events-backlog'
+      AlarmDescription: Oldest order event has waited too long, consumers are falling behind
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !Sub '${Project}-order-events'
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: !Ref QueueAgeThresholdSeconds
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !ImportValue retailflow-alerts-topic-arn
+
+  OrderDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Project}-order-events-dlq-not-empty'
+      AlarmDescription: Poison order events reached the dead-letter queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !Sub '${Project}-order-events-dlq'
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !ImportValue retailflow-alerts-topic-arn
+      OKActions:
+        - !ImportValue retailflow-alerts-topic-arn
+
+  # Needs --enable-metrics on the job. JobRunId=ALL aggregates every run.
+  SilverFailedTasksAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${Project}-bronze-to-silver-failed-tasks'
+      AlarmDescription: Spark tasks failed inside the bronze-to-silver job
+      Namespace: Glue
+      MetricName: glue.driver.aggregate.numFailedTasks
+      Dimensions:
+        - Name: JobName
+          Value: !Sub '${Project}-bronze-to-silver'
+        - Name: JobRunId
+          Value: ALL
+        - Name: Type
+          Value: count
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !ImportValue retailflow-alerts-topic-arn
+
+  OperationsDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${Project}-operations'
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "alarm", "x": 0, "y": 0, "width": 24, "height": 3,
+              "properties": {
+                "title": "RetailFlow alarms",
+                "alarms": [
+                  "${BatcherErrorsAlarm.Arn}",
+                  "${OrderQueueAgeAlarm.Arn}",
+                  "${OrderDlqAlarm.Arn}",
+                  "${SilverFailedTasksAlarm.Arn}"
+                ]
+              }
+            },
+            {
+              "type": "metric", "x": 0, "y": 3, "width": 12, "height": 6,
+              "properties": {
+                "title": "Order events queue",
+                "region": "${AWS::Region}", "view": "timeSeries", "stat": "Maximum", "period": 300,
+                "metrics": [
+                  [ "AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${Project}-order-events" ],
+                  [ ".", "ApproximateAgeOfOldestMessage", ".", ".", { "yAxis": "right" } ],
+                  [ ".", "ApproximateNumberOfMessagesVisible", ".", "${Project}-order-events-dlq", { "label": "DLQ depth" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric", "x": 12, "y": 3, "width": 12, "height": 6,
+              "properties": {
+                "title": "SQS batcher Lambda",
+                "region": "${AWS::Region}", "view": "timeSeries", "period": 300,
+                "metrics": [
+                  [ "AWS/Lambda", "Invocations", "FunctionName", "${Project}-sqs-batcher", { "stat": "Sum" } ],
+                  [ ".", "Errors", ".", ".", { "stat": "Sum" } ],
+                  [ ".", "Duration", ".", ".", { "stat": "p95", "yAxis": "right" } ],
+                  [ ".", "ConcurrentExecutions", ".", ".", { "stat": "Maximum" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric", "x": 0, "y": 9, "width": 12, "height": 6,
+              "properties": {
+                "title": "Glue jobs - failed tasks and elapsed time",
+                "region": "${AWS::Region}", "view": "timeSeries", "stat": "Sum", "period": 300,
+                "metrics": [
+                  [ "Glue", "glue.driver.aggregate.numFailedTasks", "JobName", "${Project}-bronze-to-silver", "JobRunId", "ALL", "Type", "count" ],
+                  [ "...", "${Project}-silver-to-gold", ".", ".", ".", "." ],
+                  [ "Glue", "glue.driver.aggregate.elapsedTime", "JobName", "${Project}-bronze-to-silver", "JobRunId", "ALL", "Type", "count", { "yAxis": "right", "stat": "Maximum" } ],
+                  [ "...", "${Project}-silver-to-gold", ".", ".", ".", ".", { "yAxis": "right", "stat": "Maximum" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric", "x": 12, "y": 9, "width": 12, "height": 6,
+              "properties": {
+                "title": "Pipeline executions",
+                "region": "${AWS::Region}", "view": "timeSeries", "stat": "Sum", "period": 3600,
+                "metrics": [
+                  [ "AWS/States", "ExecutionsSucceeded", "StateMachineArn", "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${Project}-pipeline" ],
+                  [ ".", "ExecutionsFailed", ".", "." ],
+                  [ ".", "ExecutionsTimedOut", ".", "." ]
+                ]
+              }
+            },
+            {
+              "type": "log", "x": 0, "y": 15, "width": 24, "height": 6,
+              "properties": {
+                "title": "Batcher Lambda errors (last 20)",
+                "region": "${AWS::Region}",
+                "query": "SOURCE '/aws/lambda/${Project}-sqs-batcher' | fields @timestamp, @message | filter @message like /ERROR|Task timed out/ | sort @timestamp desc | limit 20",
+                "view": "table"
+              }
+            }
+          ]
+        }
+
+Outputs:
+  DashboardName:
+    Value: !Ref OperationsDashboard
+  GlueJobFailedRuleName:
+    Value: !Ref GlueJobFailedRule
+  DataQualityLowScoreRuleName:
+    Value: !Ref DataQualityLowScoreRule
+  PipelineFailedRuleName:
+    Value: !Ref PipelineFailedRule

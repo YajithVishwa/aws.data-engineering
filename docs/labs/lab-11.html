@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 11 · Capstone · RetailFlow</title>
+<meta name="description" content="Rebuild the whole platform phase by phase, run a health check across stacks, buckets, catalog, jobs, alerts and cost risks, and tear it all down safely.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../index.html#architecture">Architecture</a>
+      <a href="../labs/lab-00.html" aria-current="page">Labs</a>
+      <a href="../code/index.html">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>All labs and sections</summary>
+  <nav aria-label="Labs">
+    <h4>Labs</h4>
+    <ol class="lab-list"><li><a href="lab-00.html"><span class="n">0</span><span class="t">Guardrails</span><span class="dot done"></span></a></li><li><a href="lab-01.html"><span class="n">1</span><span class="t">S3 data lake</span><span class="dot done"></span></a></li><li><a href="lab-02.html"><span class="n">2</span><span class="t">Glue Catalog + Athena</span><span class="dot done"></span></a></li><li><a href="lab-03.html"><span class="n">3</span><span class="t">Batch ETL</span><span class="dot done"></span></a></li><li><a href="lab-04.html"><span class="n">4</span><span class="t">Databases &amp; ingestion</span><span class="dot wip"></span></a></li><li><a href="lab-05.html"><span class="n">5</span><span class="t">Streaming</span><span class="dot built"></span></a></li><li><a href="lab-06.html"><span class="n">6</span><span class="t">Warehouse &amp; lakehouse</span><span class="dot built"></span></a></li><li><a href="lab-07.html"><span class="n">7</span><span class="t">Orchestration</span><span class="dot built"></span></a></li><li><a href="lab-08.html"><span class="n">8</span><span class="t">Security &amp; governance</span><span class="dot built"></span></a></li><li><a href="lab-09.html"><span class="n">9</span><span class="t">Monitoring &amp; troubleshooting</span><span class="dot built"></span></a></li><li><a href="lab-10.html"><span class="n">10</span><span class="t">IaC, CI/CD &amp; BI</span><span class="dot built"></span></a></li><li><a href="lab-11.html" aria-current="page"><span class="n">11</span><span class="t">Capstone</span><span class="dot built"></span></a></li></ol>
+    <h4>On this page</h4>
+    <ul class="toc"><li><a href="#files">Files</a></li><li><a href="#scenario">Scenario</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#cost-rules">Cost rules</a></li><li><a href="#task-1--rebuild">Task 1 — Rebuild</a></li><li><a href="#task-2--verify">Task 2 — Verify</a></li><li><a href="#task-3--tear-down">Task 3 — Tear down</a></li><li><a href="#task-4--exam-review">Task 4 — Exam review</a></li><li><a href="#how-to-run">How to run</a></li><li><a href="#exam-notes">Exam notes</a></li></ul>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span><a href="../index.html#labs">Labs</a><span>/</span>Lab 11</nav>
+  <header class="lab-head">
+    <div class="lab-top"><span class="lab-num big">11</span><span class="badge built">Built</span></div>
+    <h1>Lab 11 — Capstone: rebuild, verify, tear down</h1>
+    <p class="lead">Rebuild the whole platform phase by phase, run a health check across stacks, buckets, catalog, jobs, alerts and cost risks, and tear it all down safely.</p>
+    <div class="chips"><span class="chip">rebuild-all</span><span class="chip">verify-platform</span><span class="chip">teardown-all</span></div>
+  </header>
+  <section class="files-card" id="files">
+    <div class="files-head"><h2>Files</h2><a href="../code/labs/phase-11-capstone/README.md.html">Brief source</a></div>
+    <div class="file-group"><a class="folder" href="../code/index.html#scripts/setup/">scripts/setup/</a><ul><li><a href="../code/scripts/setup/rebuild-all.ps1.html"><span class="ext">PowerShell</span>rebuild-all.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/utils/">scripts/utils/</a><ul><li><a href="../code/scripts/utils/verify_platform.py.html"><span class="ext">Python</span>verify_platform.py</a></li><li><a href="../code/scripts/utils/verify-platform.ps1.html"><span class="ext">PowerShell</span>verify-platform.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#scripts/teardown/">scripts/teardown/</a><ul><li><a href="../code/scripts/teardown/teardown-all.ps1.html"><span class="ext">PowerShell</span>teardown-all.ps1</a></li></ul></div><div class="file-group"><a class="folder" href="../code/index.html#docs/">docs/</a><ul><li><a href="../code/docs/03-exam-coverage.md.html"><span class="ext">Markdown</span>03-exam-coverage.md</a></li></ul></div>
+  </section>
+  <article class="prose">
+<p><strong>Domain focus:</strong> all four domains
+<strong>Time:</strong> 4–6 hours plus exam revision · <strong>Cost:</strong> one full rebuild costs a few dollars of credits; tear down the same day
+<strong>Prerequisites:</strong> Labs 0–10</p>
+<h2 id="scenario">Scenario</h2>
+<p>The final test of an infrastructure-as-code platform is whether it can be <strong>rebuilt from nothing</strong> and <strong>removed
+completely</strong>, with a machine-checked answer to &quot;is everything healthy?&quot;. RetailFlow wants:</p>
+<ul>
+<li>one command that deploys every phase <strong>in order</strong>, with timings, and stops on the first failure;</li>
+<li>a <strong>health check</strong> that reports what is deployed, what is healthy and what is quietly costing money;</li>
+<li>a <strong>teardown</strong> that runs in reverse order, keeps the data unless told otherwise, and can't be run by accident.</li>
+</ul>
+<h2 id="architecture">Architecture</h2>
+<pre class="hl"><code>rebuild-all.ps1 [-From N] [-To M] [-IncludeRds] [-EnableTriggers]
+   0 guardrails → 1 data lake → 2 catalog → 3 ETL → 4 DynamoDB (+RDS) → 5 streaming → 6 star schema
+   → 7 orchestration → 8 security → 9 monitoring → 10 CI/CD → verify_platform.py
+
+verify_platform.py: stacks · buckets (encryption, public access) · catalog tables · last Glue runs · gold query
+                    · alerts subscription · cost risks (RDS running, interface endpoints, schedule enabled)
+
+teardown-all.ps1 [-IncludeData] [-IncludeGuardrails] [-Force]
+   10 → 9 → 8 (undo LF lockdown, reset endpoint policy) → 7 → 6 → 5 → 4 → 3 → 2 → (1 with data) → (0)
+</code></pre>
+<h2 id="cost-rules">Cost rules</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rebuild</td>
+<td>RDS is skipped unless <code>-IncludeRds</code>; orchestration triggers stay disabled unless <code>-EnableTriggers</code>.</td>
+</tr>
+<tr>
+<td>Health check</td>
+<td>Reads only; one small Athena query (skip with <code>-SkipAthena</code>).</td>
+</tr>
+<tr>
+<td>Teardown</td>
+<td>Data buckets and the Phase 0 guardrails are kept by default. Confirmation needs the account ID typed in.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="task-1--rebuild">Task 1 — Rebuild</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/scripts/setup/rebuild-all.ps1.html"><code>scripts/setup/rebuild-all.ps1</code></a> checks you are in the expected account, then runs each phase's deploy script in order,
+printing how long each phase took. <code>-From</code>/<code>-To</code> rebuild a slice.</li>
+</ul>
+<h2 id="task-2--verify">Task 2 — Verify</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/scripts/utils/verify_platform.py.html"><code>scripts/utils/verify_platform.py</code></a> (wrapped by <a class="file-ref" href="../code/scripts/utils/verify-platform.ps1.html"><code>verify-platform.ps1</code></a>) prints PASS, WARN or FAIL per check. Core stacks
+are required; lab stacks you may have torn down only warn. It exits non-zero on any failure, so it can gate CI.</li>
+</ul>
+<h2 id="task-3--tear-down">Task 3 — Tear down</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../code/scripts/teardown/teardown-all.ps1.html"><code>scripts/teardown/teardown-all.ps1</code></a> deletes stacks in reverse dependency order, reusing the per-phase teardown scripts.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <code>-IncludeData</code> empties every bucket (all object versions and delete markers, via <a class="file-ref" href="../code/scripts/utils/empty_bucket.py.html"><code>scripts/utils/empty_bucket.py</code></a>)
+before deleting the data lake stack. <code>-IncludeGuardrails</code> also removes Phase 0.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Run <a class="file-ref" href="../code/scripts/utils/check-costs.ps1.html"><code>scripts/utils/check-costs.ps1</code></a> afterwards.</li>
+</ul>
+<h2 id="task-4--exam-review">Task 4 — Exam review</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Re-read the service notes from every lab and the exam coverage map (<a class="file-ref" href="../code/docs/03-exam-coverage.md.html"><code>docs/03-exam-coverage.md</code></a>).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> For each blocked service, explain the AWS-native answer the exam expects and how the local substitute differs.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Practise scenario questions: pick the cheapest, the most operationally simple and the most secure option for each.</li>
+</ul>
+<h2 id="how-to-run">How to run</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">rebuild-all</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-From</span> <span class="n">0</span> <span class="n">-To</span> <span class="n">4</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">utils</span><span class="p">\</span><span class="n">verify-platform</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">teardown</span><span class="p">\</span><span class="n">teardown-all</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<h2 id="exam-notes">Exam notes</h2>
+<ol>
+<li>Choosing between services for the same job: Glue vs EMR vs Lambda; Kinesis vs MSK vs SQS; Athena vs Redshift.</li>
+<li>Cost levers: storage classes and lifecycle, partitioning and columnar formats, right-sized workers, auto-stop.</li>
+<li>Reliability: idempotent loads, retries with backoff, DLQs, reconciliation counts, data quality gates.</li>
+<li>Security by default: encryption everywhere, least privilege, Lake Formation for fine-grained access, audit trails.</li>
+</ol>
+
+  </article>
+  <nav class="pager" aria-label="Previous and next lab"><a class="prev" href="lab-10.html"><small>Previous</small>Lab 10 · IaC, CI/CD &amp; BI</a><span></span></nav>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../assets/tree.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

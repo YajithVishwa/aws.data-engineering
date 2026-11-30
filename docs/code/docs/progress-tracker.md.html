@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>progress-tracker.md · RetailFlow code</title>
+<meta name="description" content="Source of docs/progress-tracker.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../index.html#architecture">Architecture</a>
+      <a href="../../labs/lab-00.html">Labs</a>
+      <a href="../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="docs/progress-tracker.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../index.html">code</a><span>/</span><a href="../index.html#docs/">docs</a><span>/</span><b>progress-tracker.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">49 lines</span>
+      <span class="used"><span class="muted">Shared</span></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/docs/progress-tracker.md">View on GitHub</a>
+    </div>
+    <article class="prose"><h1>Progress Tracker</h1>
+<p>Tick items as you complete them.</p>
+<h2 id="phase-0--guardrails-set-up-for-you">Phase 0 — Guardrails (set up for you)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Budgets $10/month + $1.50/day (credits excluded), anomaly detection, alerts topic, CloudTrail — 2026-11-21</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Decision: stay on Free plan — 2026-11-21</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Platform: venv, data generator, Docker stack — 2026-11-21</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>You:</strong> confirm SNS subscription email</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>You:</strong> enable root MFA</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>You:</strong> start Docker Desktop once to check it works (needed from Phase 3)</li>
+</ul>
+<h2 id="phase-1--s3-data-lake-lab">Phase 1 — S3 data lake (<a href="../../labs/lab-01.html">lab</a>)</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Task 1: <a class="file-ref" href="../infrastructure/cloudformation/01-data-lake.yaml.html"><code>01-data-lake.yaml</code></a> deployed (5 buckets, security, lifecycle, logging, EventBridge)</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Task 2: <a class="file-ref" href="../src/ingestion/batch_upload/upload.py.html"><code>upload.py</code></a> + tests, data in raw with partitions</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Task 3: versioning experiment + notes</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Task 4: <a class="file-ref" href="service-notes/s3.md.html"><code>docs/service-notes/s3.md</code></a></li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Follow-up fixes done 2026-11-24: analytics expiry removed · upload.py rerun exits 0 + ContentType via <code>Path.suffix</code> + tests pass · experiments/products.csv restored · s3.md Q6/Q7 corrected</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Optional leftovers: deploy-phase01.ps1 → <code>cloudformation deploy</code>; s3-versioning-lab.md still shows the old wrong commands; existing .jsonl objects still labelled text/csv</li>
+</ul>
+<h2 id="phase-2--catalog--athena">Phase 2 — Catalog + Athena</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Crawler + database · [ ] Workgroup with scan limit · [ ] CTAS → Parquet · [ ] Partition projection · [ ] Iceberg MERGE + time travel</li>
+</ul>
+<h2 id="phase-3--batch-etl">Phase 3 — Batch ETL</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Local Spark dev + tests · [ ] Glue bronze → silver · [ ] Glue silver → gold · [ ] Data Quality · [ ] Python shell job · [ ] DataBrew · [ ] EMR theory notes</li>
+</ul>
+<h2 id="phase-4--databases--ingestion">Phase 4 — Databases &amp; ingestion</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> RDS + Secrets Manager · [ ] Glue JDBC incremental · [ ] DynamoDB + GSI · [ ] Streams → Lambda → S3 · [ ] DDB export → Athena · [ ] DMS theory notes</li>
+</ul>
+<h2 id="phase-5--streaming">Phase 5 — Streaming</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Kinesis on LocalStack · [ ] Firehose on LocalStack · [ ] Kafka · [ ] Spark Structured Streaming · [ ] SQS → Lambda micro-batch · [ ] EventBridge Pipes</li>
+</ul>
+<h2 id="phase-6--warehouse--lakehouse">Phase 6 — Warehouse &amp; lakehouse</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Iceberg star schema · [ ] SCD2 MERGE · [ ] Postgres star schema · [ ] Redshift DDL + design notes</li>
+</ul>
+<h2 id="phase-7--orchestration">Phase 7 — Orchestration</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> EventBridge rule · [ ] Step Functions pipeline · [ ] Scheduler · [ ] Glue Workflow · [ ] Airflow DAG</li>
+</ul>
+<h2 id="phase-8--security--governance">Phase 8 — Security &amp; governance</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Least-privilege roles · [ ] KMS + SSE-KMS · [ ] Lake Formation tags + filters · [ ] PII detection · [ ] S3 gateway endpoint</li>
+</ul>
+<h2 id="phase-9--monitoring">Phase 9 — Monitoring</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Alarms · [ ] Dashboard · [ ] Logs Insights · [ ] CloudTrail investigation · [ ] Break-and-fix drills</li>
+</ul>
+<h2 id="phase-10--iac-cicd-bi">Phase 10 — IaC, CI/CD, BI</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Full rebuild from IaC · [ ] CodeBuild pipeline · [ ] Streamlit dashboard</li>
+</ul>
+<h2 id="phase-11--review">Phase 11 — Review</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> Theory drills done · [ ] Practice exam 1 · [ ] Practice exam 2 · [ ] Exam booked: ____</li>
+</ul>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Progress Tracker</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a>Tick items as you complete them.
+<a id="L-4" name="L-4"></a>
+<a id="L-5" name="L-5"></a><span class="gu">## Phase 0 — Guardrails (set up for you)</span>
+<a id="L-6" name="L-6"></a><span class="k">- [x]</span> Budgets $10/month + $1.50/day (credits excluded), anomaly detection, alerts topic, CloudTrail — 2026-11-21
+<a id="L-7" name="L-7"></a><span class="k">- [x]</span> Decision: stay on Free plan — 2026-11-21
+<a id="L-8" name="L-8"></a><span class="k">- [x]</span> Platform: venv, data generator, Docker stack — 2026-11-21
+<a id="L-9" name="L-9"></a><span class="k">- [ ]</span> <span class="gs">**You:**</span> confirm SNS subscription email
+<a id="L-10" name="L-10"></a><span class="k">- [ ]</span> <span class="gs">**You:**</span> enable root MFA
+<a id="L-11" name="L-11"></a><span class="k">- [ ]</span> <span class="gs">**You:**</span> start Docker Desktop once to check it works (needed from Phase 3)
+<a id="L-12" name="L-12"></a>
+<a id="L-13" name="L-13"></a><span class="gu">## Phase 1 — S3 data lake ([lab](../labs/phase-01-s3-data-lake/README.md))</span>
+<a id="L-14" name="L-14"></a><span class="k">- [ ]</span> Task 1: <span class="sb">`01-data-lake.yaml`</span> deployed (5 buckets, security, lifecycle, logging, EventBridge)
+<a id="L-15" name="L-15"></a><span class="k">- [ ]</span> Task 2: <span class="sb">`upload.py`</span> + tests, data in raw with partitions
+<a id="L-16" name="L-16"></a><span class="k">- [ ]</span> Task 3: versioning experiment + notes
+<a id="L-17" name="L-17"></a><span class="k">- [ ]</span> Task 4: <span class="sb">`docs/service-notes/s3.md`</span>
+<a id="L-18" name="L-18"></a><span class="k">- [x]</span> Follow-up fixes done 2026-11-24: analytics expiry removed · upload.py rerun exits 0 + ContentType via <span class="sb">`Path.suffix`</span> + tests pass · experiments/products.csv restored · s3.md Q6/Q7 corrected
+<a id="L-19" name="L-19"></a><span class="k">- [ ]</span> Optional leftovers: deploy-phase01.ps1 → <span class="sb">`cloudformation deploy`</span>; s3-versioning-lab.md still shows the old wrong commands; existing .jsonl objects still labelled text/csv
+<a id="L-20" name="L-20"></a>
+<a id="L-21" name="L-21"></a><span class="gu">## Phase 2 — Catalog + Athena</span>
+<a id="L-22" name="L-22"></a><span class="k">- [ ]</span> Crawler + database · [ ] Workgroup with scan limit · [ ] CTAS → Parquet · [ ] Partition projection · [ ] Iceberg MERGE + time travel
+<a id="L-23" name="L-23"></a>
+<a id="L-24" name="L-24"></a><span class="gu">## Phase 3 — Batch ETL</span>
+<a id="L-25" name="L-25"></a><span class="k">- [ ]</span> Local Spark dev + tests · [ ] Glue bronze → silver · [ ] Glue silver → gold · [ ] Data Quality · [ ] Python shell job · [ ] DataBrew · [ ] EMR theory notes
+<a id="L-26" name="L-26"></a>
+<a id="L-27" name="L-27"></a><span class="gu">## Phase 4 — Databases &amp; ingestion</span>
+<a id="L-28" name="L-28"></a><span class="k">- [ ]</span> RDS + Secrets Manager · [ ] Glue JDBC incremental · [ ] DynamoDB + GSI · [ ] Streams → Lambda → S3 · [ ] DDB export → Athena · [ ] DMS theory notes
+<a id="L-29" name="L-29"></a>
+<a id="L-30" name="L-30"></a><span class="gu">## Phase 5 — Streaming</span>
+<a id="L-31" name="L-31"></a><span class="k">- [ ]</span> Kinesis on LocalStack · [ ] Firehose on LocalStack · [ ] Kafka · [ ] Spark Structured Streaming · [ ] SQS → Lambda micro-batch · [ ] EventBridge Pipes
+<a id="L-32" name="L-32"></a>
+<a id="L-33" name="L-33"></a><span class="gu">## Phase 6 — Warehouse &amp; lakehouse</span>
+<a id="L-34" name="L-34"></a><span class="k">- [ ]</span> Iceberg star schema · [ ] SCD2 MERGE · [ ] Postgres star schema · [ ] Redshift DDL + design notes
+<a id="L-35" name="L-35"></a>
+<a id="L-36" name="L-36"></a><span class="gu">## Phase 7 — Orchestration</span>
+<a id="L-37" name="L-37"></a><span class="k">- [ ]</span> EventBridge rule · [ ] Step Functions pipeline · [ ] Scheduler · [ ] Glue Workflow · [ ] Airflow DAG
+<a id="L-38" name="L-38"></a>
+<a id="L-39" name="L-39"></a><span class="gu">## Phase 8 — Security &amp; governance</span>
+<a id="L-40" name="L-40"></a><span class="k">- [ ]</span> Least-privilege roles · [ ] KMS + SSE-KMS · [ ] Lake Formation tags + filters · [ ] PII detection · [ ] S3 gateway endpoint
+<a id="L-41" name="L-41"></a>
+<a id="L-42" name="L-42"></a><span class="gu">## Phase 9 — Monitoring</span>
+<a id="L-43" name="L-43"></a><span class="k">- [ ]</span> Alarms · [ ] Dashboard · [ ] Logs Insights · [ ] CloudTrail investigation · [ ] Break-and-fix drills
+<a id="L-44" name="L-44"></a>
+<a id="L-45" name="L-45"></a><span class="gu">## Phase 10 — IaC, CI/CD, BI</span>
+<a id="L-46" name="L-46"></a><span class="k">- [ ]</span> Full rebuild from IaC · [ ] CodeBuild pipeline · [ ] Streamlit dashboard
+<a id="L-47" name="L-47"></a>
+<a id="L-48" name="L-48"></a><span class="gu">## Phase 11 — Review</span>
+<a id="L-49" name="L-49"></a><span class="k">- [ ]</span> Theory drills done · [ ] Practice exam 1 · [ ] Practice exam 2 · [ ] Exam booked: ____
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../assets/tree.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

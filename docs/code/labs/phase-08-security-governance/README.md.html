@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README.md · RetailFlow code</title>
+<meta name="description" content="Source of labs/phase-08-security-governance/README.md in the RetailFlow project.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M8 21h16M8 16h11M8 11h7' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/pygments.css">
+<script>try{var t=localStorage.getItem("retailflow-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap wide">
+    <a class="brand" href="../../../index.html"><span class="brand-mark"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23h22M5 16h15M5 9h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>RetailFlow</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="../../../index.html#architecture">Architecture</a>
+      <a href="../../../labs/lab-00.html">Labs</a>
+      <a href="../../../code/index.html" aria-current="page">Code</a>
+      <a href="https://github.com/YajithVishwa/aws.data-engineering">GitHub</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<div class="wrap wide doc">
+<details class="side" open>
+  <summary>Browse files</summary>
+  <nav aria-label="Files">
+    <input class="tree-filter" type="search" placeholder="Filter files" aria-label="Filter files">
+    <div class="tree" data-current="labs/phase-08-security-governance/README.md"></div>
+  </nav>
+</details>
+<main class="doc-main">
+  <nav class="crumbs path" aria-label="Breadcrumb"><a href="../../index.html">code</a><span>/</span><a href="../../index.html#labs/">labs</a><span>/</span><a href="../../index.html#labs/phase-08-security-governance/">phase-08-security-governance</a><span>/</span><b>README.md</b></nav>
+  <div class="code-card">
+    <div class="code-bar">
+      <span class="ext">Markdown</span>
+      <span class="muted">89 lines</span>
+      <span class="used"><a class="chip" href="../../../labs/lab-08.html">Lab 8</a></span>
+      <a class="gh" href="https://github.com/YajithVishwa/aws.data-engineering/blob/main/labs/phase-08-security-governance/README.md">View on GitHub</a>
+    </div>
+    <article class="prose"><p class="note">This is the lab brief. <a href="../../../labs/lab-08.html">Open the lab page</a></p><h1>Lab 8 — Security &amp; Governance: KMS, Lake Formation, PII detection, network controls</h1>
+<p><strong>Domain focus:</strong> Data Security &amp; Governance (18%)
+<strong>Time:</strong> 8–10 hours · <strong>Cost:</strong> about $1/month for the KMS key (prorated) plus one short Glue run
+<strong>Prerequisites:</strong> Labs 2–4 done (catalog, silver customers, the S3 gateway endpoint)</p>
+<h2 id="scenario">Scenario</h2>
+<p>An audit finds three problems: customer PII is readable by anyone with S3 access to the curated bucket, analysts use broad
+IAM policies, and nothing records who can reach the data from outside the account. RetailFlow wants:</p>
+<ul>
+<li>PII <strong>encrypted with a key it controls</strong>, in a bucket that refuses anything else;</li>
+<li>analysts who can query customers <strong>without seeing names, emails or phone numbers</strong>;</li>
+<li>PII <strong>found and masked automatically</strong>, not by someone reading column names;</li>
+<li>the VPC's path to S3 limited to RetailFlow's own buckets, and a report of anything shared externally.</li>
+</ul>
+<p>Macie is blocked on the Free plan; Glue's sensitive data detection does the PII discovery instead.</p>
+<h2 id="architecture">Architecture</h2>
+<pre class="hl"><code>KMS key alias/retailflow-data (rotation on) ──► s3://retailflow-&lt;acct&gt;-secure  (SSE-KMS + Bucket Key, TLS-only,
+                                                                               deny non-KMS uploads, versioned)
+Glue job retailflow-pii-detect: curated/customers ──EntityDetector──► sha2 masking ──► secure/masked/customers/
+                                                                                 └──► secure/reports/pii_columns/
+Lake Formation: curated bucket registered · LF-Tag sensitivity = public | internal | pii
+   products → sensitivity=public          customers.{first_name,last_name,email,phone} → sensitivity=pii
+   data cells filter customers_no_pii (all rows, PII columns excluded)
+   retailflow-analyst-role: DESCRIBE curated · SELECT via the filter · SELECT where sensitivity=public · SELECT gold
+IAM Access Analyzer (ACCOUNT) · S3 gateway endpoint policy: own-account buckets + AWS Glue assets only
+</code></pre>
+<h2 id="cost-rules">Cost rules</h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Cost</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KMS customer managed key</td>
+<td>$1/month, prorated; requests cents</td>
+<td>Deleting the stack <strong>schedules</strong> deletion (7 days); cancel if needed.</td>
+</tr>
+<tr>
+<td>Lake Formation, Access Analyzer (account)</td>
+<td>free</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Glue PII job</td>
+<td>DPU minutes</td>
+<td>Run it once or twice.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="task-1--kms-and-the-secure-bucket">Task 1 — KMS and the secure bucket</h2>
+<p><strong><a class="file-ref" href="../../infrastructure/cloudformation/08-security.yaml.html"><code>infrastructure/cloudformation/08-security.yaml</code></a></strong> → stack <strong><code>retailflow-08-security</code></strong>.</p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Customer managed key with rotation and a key policy: the account administers it; the analyst and PII roles can use it
+<strong>only through S3</strong> (<code>kms:ViaService</code>).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Bucket <code>retailflow-&lt;acct&gt;-secure</code>: SSE-KMS with <strong>Bucket Key</strong> (fewer KMS calls), public access blocked, owner enforced,
+versioned, noncurrent versions expire after 7 days.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Bucket policy: deny non-TLS requests, deny uploads that ask for a different encryption type or a different KMS key.</li>
+</ul>
+<h2 id="task-2--lake-formation-fine-grained-access">Task 2 — Lake Formation fine-grained access</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../scripts/setup/deploy-phase08.ps1.html"><code>scripts/setup/deploy-phase08.ps1</code></a> adds you as a <strong>data lake admin</strong> without removing existing admins
+(<code>put-data-lake-settings</code> replaces the whole list).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> The curated bucket is <strong>registered</strong> so Lake Formation can vend credentials for it.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> LF-Tag <code>sensitivity</code> with tag associations on <code>products</code> (public) and on four customer <strong>columns</strong> (pii).</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Data cells filter <code>customers_no_pii</code>: every row, PII columns excluded. The analyst gets SELECT <strong>through the filter</strong>.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> A <strong>tag-based</strong> grant: the analyst can read any table tagged <code>sensitivity=public</code>, including tables tagged later.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../scripts/setup/lf-lockdown-customers.ps1.html"><code>scripts/setup/lf-lockdown-customers.ps1</code></a> grants the ETL role first, then revokes <code>IAM_ALLOWED_PRINCIPALS</code> on
+<code>customers</code>, so the table is governed by Lake Formation only. <code>-Undo</code> restores IAM-only access.</li>
+</ul>
+<h2 id="task-3--pii-detection-and-masking">Task 3 — PII detection and masking</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../src/governance/pii_detection/pii_detect.py.html"><code>src/governance/pii_detection/pii_detect.py</code></a>: <code>EntityDetector.classify_columns</code> over silver customers (email, phone,
+person name, SSN, credit card), then <strong>sha2-256</strong> on every detected column, so masked values stay joinable.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> Masked data and a report of detected columns are written to the secure bucket. The job reads S3 directly, so the Lake
+Formation lockdown doesn't block it.</li>
+</ul>
+<h2 id="task-4--network-and-external-access-controls">Task 4 — Network and external-access controls</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <a class="file-ref" href="../../scripts/setup/apply-s3-endpoint-policy.ps1.html"><code>scripts/setup/apply-s3-endpoint-policy.ps1</code></a>: the S3 gateway endpoint only reaches buckets owned by this account
+(<code>aws:ResourceAccount</code>) plus the AWS buckets Glue needs. <code>-Reset</code> restores full access.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> IAM Access Analyzer of type ACCOUNT reports any resource shared outside the account.</li>
+</ul>
+<h2 id="how-to-run">How to run</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase08</span><span class="p">.</span><span class="n">ps1</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">lf-lockdown-customers</span><span class="p">.</span><span class="n">ps1</span>
+<span class="n">aws</span> <span class="n">glue</span> <span class="nb">start-job</span><span class="n">-run</span> <span class="p">-</span><span class="n">-job-name</span> <span class="n">retailflow-pii-detect</span>
+<span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">apply-s3-endpoint-policy</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+<h2 id="exam-notes">Exam notes</h2>
+<ol>
+<li>SSE-S3 vs SSE-KMS vs DSSE-KMS vs client-side; S3 Bucket Keys; key policies vs grants; cross-account KMS.</li>
+<li>Lake Formation: registered locations, <code>IAMAllowedPrincipals</code>, named-resource vs LF-Tag grants, data cells filters
+(row and column), cross-account sharing.</li>
+<li>Macie vs Glue sensitive data detection; masking vs hashing vs tokenisation.</li>
+<li>VPC gateway vs interface endpoints, endpoint policies, <code>aws:SourceVpce</code> conditions in bucket policies.</li>
+<li>IAM Access Analyzer: external access, unused access, policy validation and generation.</li>
+<li>Secrets Manager rotation, CloudTrail data events for S3, and audit evidence.</li>
+</ol>
+<h2 id="cleanup">Cleanup</h2>
+<pre class="hl"><code><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">teardown</span><span class="p">\</span><span class="n">teardown-phase08</span><span class="p">.</span><span class="n">ps1</span>
+</code></pre>
+</article><details class="raw"><summary>Markdown source</summary><div class="code-scroll"><div class="hl"><table class="hltable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal"><a href="#L-1"> 1</a></span>
+<span class="normal"><a href="#L-2"> 2</a></span>
+<span class="normal"><a href="#L-3"> 3</a></span>
+<span class="normal"><a href="#L-4"> 4</a></span>
+<span class="normal"><a href="#L-5"> 5</a></span>
+<span class="normal"><a href="#L-6"> 6</a></span>
+<span class="normal"><a href="#L-7"> 7</a></span>
+<span class="normal"><a href="#L-8"> 8</a></span>
+<span class="normal"><a href="#L-9"> 9</a></span>
+<span class="normal"><a href="#L-10">10</a></span>
+<span class="normal"><a href="#L-11">11</a></span>
+<span class="normal"><a href="#L-12">12</a></span>
+<span class="normal"><a href="#L-13">13</a></span>
+<span class="normal"><a href="#L-14">14</a></span>
+<span class="normal"><a href="#L-15">15</a></span>
+<span class="normal"><a href="#L-16">16</a></span>
+<span class="normal"><a href="#L-17">17</a></span>
+<span class="normal"><a href="#L-18">18</a></span>
+<span class="normal"><a href="#L-19">19</a></span>
+<span class="normal"><a href="#L-20">20</a></span>
+<span class="normal"><a href="#L-21">21</a></span>
+<span class="normal"><a href="#L-22">22</a></span>
+<span class="normal"><a href="#L-23">23</a></span>
+<span class="normal"><a href="#L-24">24</a></span>
+<span class="normal"><a href="#L-25">25</a></span>
+<span class="normal"><a href="#L-26">26</a></span>
+<span class="normal"><a href="#L-27">27</a></span>
+<span class="normal"><a href="#L-28">28</a></span>
+<span class="normal"><a href="#L-29">29</a></span>
+<span class="normal"><a href="#L-30">30</a></span>
+<span class="normal"><a href="#L-31">31</a></span>
+<span class="normal"><a href="#L-32">32</a></span>
+<span class="normal"><a href="#L-33">33</a></span>
+<span class="normal"><a href="#L-34">34</a></span>
+<span class="normal"><a href="#L-35">35</a></span>
+<span class="normal"><a href="#L-36">36</a></span>
+<span class="normal"><a href="#L-37">37</a></span>
+<span class="normal"><a href="#L-38">38</a></span>
+<span class="normal"><a href="#L-39">39</a></span>
+<span class="normal"><a href="#L-40">40</a></span>
+<span class="normal"><a href="#L-41">41</a></span>
+<span class="normal"><a href="#L-42">42</a></span>
+<span class="normal"><a href="#L-43">43</a></span>
+<span class="normal"><a href="#L-44">44</a></span>
+<span class="normal"><a href="#L-45">45</a></span>
+<span class="normal"><a href="#L-46">46</a></span>
+<span class="normal"><a href="#L-47">47</a></span>
+<span class="normal"><a href="#L-48">48</a></span>
+<span class="normal"><a href="#L-49">49</a></span>
+<span class="normal"><a href="#L-50">50</a></span>
+<span class="normal"><a href="#L-51">51</a></span>
+<span class="normal"><a href="#L-52">52</a></span>
+<span class="normal"><a href="#L-53">53</a></span>
+<span class="normal"><a href="#L-54">54</a></span>
+<span class="normal"><a href="#L-55">55</a></span>
+<span class="normal"><a href="#L-56">56</a></span>
+<span class="normal"><a href="#L-57">57</a></span>
+<span class="normal"><a href="#L-58">58</a></span>
+<span class="normal"><a href="#L-59">59</a></span>
+<span class="normal"><a href="#L-60">60</a></span>
+<span class="normal"><a href="#L-61">61</a></span>
+<span class="normal"><a href="#L-62">62</a></span>
+<span class="normal"><a href="#L-63">63</a></span>
+<span class="normal"><a href="#L-64">64</a></span>
+<span class="normal"><a href="#L-65">65</a></span>
+<span class="normal"><a href="#L-66">66</a></span>
+<span class="normal"><a href="#L-67">67</a></span>
+<span class="normal"><a href="#L-68">68</a></span>
+<span class="normal"><a href="#L-69">69</a></span>
+<span class="normal"><a href="#L-70">70</a></span>
+<span class="normal"><a href="#L-71">71</a></span>
+<span class="normal"><a href="#L-72">72</a></span>
+<span class="normal"><a href="#L-73">73</a></span>
+<span class="normal"><a href="#L-74">74</a></span>
+<span class="normal"><a href="#L-75">75</a></span>
+<span class="normal"><a href="#L-76">76</a></span>
+<span class="normal"><a href="#L-77">77</a></span>
+<span class="normal"><a href="#L-78">78</a></span>
+<span class="normal"><a href="#L-79">79</a></span>
+<span class="normal"><a href="#L-80">80</a></span>
+<span class="normal"><a href="#L-81">81</a></span>
+<span class="normal"><a href="#L-82">82</a></span>
+<span class="normal"><a href="#L-83">83</a></span>
+<span class="normal"><a href="#L-84">84</a></span>
+<span class="normal"><a href="#L-85">85</a></span>
+<span class="normal"><a href="#L-86">86</a></span>
+<span class="normal"><a href="#L-87">87</a></span>
+<span class="normal"><a href="#L-88">88</a></span>
+<span class="normal"><a href="#L-89">89</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="L-1" name="L-1"></a><span class="gh"># Lab 8 — Security &amp; Governance: KMS, Lake Formation, PII detection, network controls</span>
+<a id="L-2" name="L-2"></a>
+<a id="L-3" name="L-3"></a><span class="gs">**Domain focus:**</span> Data Security &amp; Governance (18%)
+<a id="L-4" name="L-4"></a><span class="gs">**Time:**</span> 8–10 hours · <span class="gs">**Cost:**</span> about $1/month for the KMS key (prorated) plus one short Glue run
+<a id="L-5" name="L-5"></a><span class="gs">**Prerequisites:**</span> Labs 2–4 done (catalog, silver customers, the S3 gateway endpoint)
+<a id="L-6" name="L-6"></a>
+<a id="L-7" name="L-7"></a><span class="gu">## Scenario</span>
+<a id="L-8" name="L-8"></a>An audit finds three problems: customer PII is readable by anyone with S3 access to the curated bucket, analysts use broad
+<a id="L-9" name="L-9"></a>IAM policies, and nothing records who can reach the data from outside the account. RetailFlow wants:
+<a id="L-10" name="L-10"></a><span class="k">-</span><span class="w"> </span>PII <span class="gs">**encrypted with a key it controls**</span>, in a bucket that refuses anything else;
+<a id="L-11" name="L-11"></a><span class="k">-</span><span class="w"> </span>analysts who can query customers <span class="gs">**without seeing names, emails or phone numbers**</span>;
+<a id="L-12" name="L-12"></a><span class="k">-</span><span class="w"> </span>PII <span class="gs">**found and masked automatically**</span>, not by someone reading column names;
+<a id="L-13" name="L-13"></a><span class="k">-</span><span class="w"> </span>the VPC's path to S3 limited to RetailFlow's own buckets, and a report of anything shared externally.
+<a id="L-14" name="L-14"></a>
+<a id="L-15" name="L-15"></a>Macie is blocked on the Free plan; Glue's sensitive data detection does the PII discovery instead.
+<a id="L-16" name="L-16"></a>
+<a id="L-17" name="L-17"></a><span class="gu">## Architecture</span>
+<a id="L-18" name="L-18"></a>
+<a id="L-19" name="L-19"></a><span class="sb">```</span>
+<a id="L-20" name="L-20"></a><span class="sb">KMS key alias/retailflow-data (rotation on) ──► s3://retailflow-&lt;acct&gt;-secure  (SSE-KMS + Bucket Key, TLS-only,</span>
+<a id="L-21" name="L-21"></a><span class="sb">                                                                               deny non-KMS uploads, versioned)</span>
+<a id="L-22" name="L-22"></a><span class="sb">Glue job retailflow-pii-detect: curated/customers ──EntityDetector──► sha2 masking ──► secure/masked/customers/</span>
+<a id="L-23" name="L-23"></a><span class="sb">                                                                                 └──► secure/reports/pii_columns/</span>
+<a id="L-24" name="L-24"></a><span class="sb">Lake Formation: curated bucket registered · LF-Tag sensitivity = public | internal | pii</span>
+<a id="L-25" name="L-25"></a><span class="sb">   products → sensitivity=public          customers.{first_name,last_name,email,phone} → sensitivity=pii</span>
+<a id="L-26" name="L-26"></a><span class="sb">   data cells filter customers_no_pii (all rows, PII columns excluded)</span>
+<a id="L-27" name="L-27"></a><span class="sb">   retailflow-analyst-role: DESCRIBE curated · SELECT via the filter · SELECT where sensitivity=public · SELECT gold</span>
+<a id="L-28" name="L-28"></a><span class="sb">IAM Access Analyzer (ACCOUNT) · S3 gateway endpoint policy: own-account buckets + AWS Glue assets only</span>
+<a id="L-29" name="L-29"></a><span class="sb">```</span>
+<a id="L-30" name="L-30"></a>
+<a id="L-31" name="L-31"></a><span class="gu">## Cost rules</span>
+<a id="L-32" name="L-32"></a>| Resource | Cost | Rule |
+<a id="L-33" name="L-33"></a>|---|---|---|
+<a id="L-34" name="L-34"></a>| KMS customer managed key | $1/month, prorated; requests cents | Deleting the stack <span class="gs">**schedules**</span> deletion (7 days); cancel if needed. |
+<a id="L-35" name="L-35"></a>| Lake Formation, Access Analyzer (account) | free | — |
+<a id="L-36" name="L-36"></a>| Glue PII job | DPU minutes | Run it once or twice. |
+<a id="L-37" name="L-37"></a>
+<a id="L-38" name="L-38"></a>---
+<a id="L-39" name="L-39"></a>
+<a id="L-40" name="L-40"></a><span class="gu">## Task 1 — KMS and the secure bucket</span>
+<a id="L-41" name="L-41"></a><span class="gs">**`infrastructure/cloudformation/08-security.yaml`**</span> → stack <span class="gs">**`retailflow-08-security`**</span>.
+<a id="L-42" name="L-42"></a><span class="k">- [x]</span> Customer managed key with rotation and a key policy: the account administers it; the analyst and PII roles can use it
+<a id="L-43" name="L-43"></a>      <span class="gs">**only through S3**</span> (<span class="sb">`kms:ViaService`</span>).
+<a id="L-44" name="L-44"></a><span class="k">- [x]</span> Bucket <span class="sb">`retailflow-&lt;acct&gt;-secure`</span>: SSE-KMS with <span class="gs">**Bucket Key**</span> (fewer KMS calls), public access blocked, owner enforced,
+<a id="L-45" name="L-45"></a>      versioned, noncurrent versions expire after 7 days.
+<a id="L-46" name="L-46"></a><span class="k">- [x]</span> Bucket policy: deny non-TLS requests, deny uploads that ask for a different encryption type or a different KMS key.
+<a id="L-47" name="L-47"></a>
+<a id="L-48" name="L-48"></a><span class="gu">## Task 2 — Lake Formation fine-grained access</span>
+<a id="L-49" name="L-49"></a><span class="k">- [x]</span> <span class="sb">`scripts/setup/deploy-phase08.ps1`</span> adds you as a <span class="gs">**data lake admin**</span> without removing existing admins
+<a id="L-50" name="L-50"></a>      (<span class="sb">`put-data-lake-settings`</span> replaces the whole list).
+<a id="L-51" name="L-51"></a><span class="k">- [x]</span> The curated bucket is <span class="gs">**registered**</span> so Lake Formation can vend credentials for it.
+<a id="L-52" name="L-52"></a><span class="k">- [x]</span> LF-Tag <span class="sb">`sensitivity`</span> with tag associations on <span class="sb">`products`</span> (public) and on four customer <span class="gs">**columns**</span> (pii).
+<a id="L-53" name="L-53"></a><span class="k">- [x]</span> Data cells filter <span class="sb">`customers_no_pii`</span>: every row, PII columns excluded. The analyst gets SELECT <span class="gs">**through the filter**</span>.
+<a id="L-54" name="L-54"></a><span class="k">- [x]</span> A <span class="gs">**tag-based**</span> grant: the analyst can read any table tagged <span class="sb">`sensitivity=public`</span>, including tables tagged later.
+<a id="L-55" name="L-55"></a><span class="k">- [x]</span> <span class="sb">`scripts/setup/lf-lockdown-customers.ps1`</span> grants the ETL role first, then revokes <span class="sb">`IAM_ALLOWED_PRINCIPALS`</span> on
+<a id="L-56" name="L-56"></a>      <span class="sb">`customers`</span>, so the table is governed by Lake Formation only. <span class="sb">`-Undo`</span> restores IAM-only access.
+<a id="L-57" name="L-57"></a>
+<a id="L-58" name="L-58"></a><span class="gu">## Task 3 — PII detection and masking</span>
+<a id="L-59" name="L-59"></a><span class="k">- [x]</span> <span class="sb">`src/governance/pii_detection/pii_detect.py`</span>: <span class="sb">`EntityDetector.classify_columns`</span> over silver customers (email, phone,
+<a id="L-60" name="L-60"></a>      person name, SSN, credit card), then <span class="gs">**sha2-256**</span> on every detected column, so masked values stay joinable.
+<a id="L-61" name="L-61"></a><span class="k">- [x]</span> Masked data and a report of detected columns are written to the secure bucket. The job reads S3 directly, so the Lake
+<a id="L-62" name="L-62"></a>      Formation lockdown doesn't block it.
+<a id="L-63" name="L-63"></a>
+<a id="L-64" name="L-64"></a><span class="gu">## Task 4 — Network and external-access controls</span>
+<a id="L-65" name="L-65"></a><span class="k">- [x]</span> <span class="sb">`scripts/setup/apply-s3-endpoint-policy.ps1`</span>: the S3 gateway endpoint only reaches buckets owned by this account
+<a id="L-66" name="L-66"></a>      (<span class="sb">`aws:ResourceAccount`</span>) plus the AWS buckets Glue needs. <span class="sb">`-Reset`</span> restores full access.
+<a id="L-67" name="L-67"></a><span class="k">- [x]</span> IAM Access Analyzer of type ACCOUNT reports any resource shared outside the account.
+<a id="L-68" name="L-68"></a>
+<a id="L-69" name="L-69"></a><span class="gu">## How to run</span>
+<a id="L-70" name="L-70"></a><span class="sb">```powershell</span>
+<a id="L-71" name="L-71"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">deploy-phase08</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-72" name="L-72"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">lf-lockdown-customers</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-73" name="L-73"></a><span class="n">aws</span> <span class="n">glue</span> <span class="nb">start-job</span><span class="n">-run</span> <span class="p">-</span><span class="n">-job-name</span> <span class="n">retailflow-pii-detect</span>
+<a id="L-74" name="L-74"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">setup</span><span class="p">\</span><span class="n">apply-s3-endpoint-policy</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-75" name="L-75"></a><span class="sb">```</span>
+<a id="L-76" name="L-76"></a>
+<a id="L-77" name="L-77"></a><span class="gu">## Exam notes</span>
+<a id="L-78" name="L-78"></a><span class="k">1.</span> SSE-S3 vs SSE-KMS vs DSSE-KMS vs client-side; S3 Bucket Keys; key policies vs grants; cross-account KMS.
+<a id="L-79" name="L-79"></a><span class="k">2.</span> Lake Formation: registered locations, <span class="sb">`IAMAllowedPrincipals`</span>, named-resource vs LF-Tag grants, data cells filters
+<a id="L-80" name="L-80"></a>   (row and column), cross-account sharing.
+<a id="L-81" name="L-81"></a><span class="k">3.</span> Macie vs Glue sensitive data detection; masking vs hashing vs tokenisation.
+<a id="L-82" name="L-82"></a><span class="k">4.</span> VPC gateway vs interface endpoints, endpoint policies, <span class="sb">`aws:SourceVpce`</span> conditions in bucket policies.
+<a id="L-83" name="L-83"></a><span class="k">5.</span> IAM Access Analyzer: external access, unused access, policy validation and generation.
+<a id="L-84" name="L-84"></a><span class="k">6.</span> Secrets Manager rotation, CloudTrail data events for S3, and audit evidence.
+<a id="L-85" name="L-85"></a>
+<a id="L-86" name="L-86"></a><span class="gu">## Cleanup</span>
+<a id="L-87" name="L-87"></a><span class="sb">```powershell</span>
+<a id="L-88" name="L-88"></a><span class="p">.\</span><span class="n">scripts</span><span class="p">\</span><span class="n">teardown</span><span class="p">\</span><span class="n">teardown-phase08</span><span class="p">.</span><span class="n">ps1</span>
+<a id="L-89" name="L-89"></a><span class="sb">```</span>
+</code></pre></div></td></tr></table></div>
+</div></details>
+  </div>
+</main>
+</div>
+<footer>
+  <div class="wrap wide">
+    <span>RetailFlow · AWS data engineering project for DEA-C01</span>
+    <span><a href="https://github.com/YajithVishwa/aws.data-engineering">Source on GitHub</a> · Synthetic data only, no real customers</span>
+  </div>
+</footer>
+<script src="../../../assets/tree.js"></script>
+<script src="../../../assets/site.js"></script>
+</body>
+</html>
